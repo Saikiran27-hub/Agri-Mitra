@@ -8,6 +8,7 @@ import QuickStats from "@/components/dashboard/QuickStats";
 import WeatherAdvisory from "@/components/dashboard/WeatherAdvisory";
 import MarketPrices from "@/components/dashboard/MarketPrices";
 import CropManagement from "@/components/dashboard/CropManagement";
+import BudgetTracker from "@/components/dashboard/BudgetTracker";
 import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
@@ -76,6 +77,8 @@ const Dashboard = () => {
           <WeatherAdvisory />
           <MarketPrices />
         </div>
+
+        <BudgetTracker />
 
         <CropManagement userId={user?.id} />
       </main>

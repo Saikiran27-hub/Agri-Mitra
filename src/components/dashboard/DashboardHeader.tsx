@@ -2,6 +2,8 @@ import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Sprout, LogOut, Bell } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import LanguageSelector from "./LanguageSelector";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface DashboardHeaderProps {
   user: User | null;
@@ -9,6 +11,8 @@ interface DashboardHeaderProps {
 }
 
 const DashboardHeader = ({ user, onLogout }: DashboardHeaderProps) => {
+  const { t } = useLanguage();
+
   return (
     <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50 shadow-sm">
       <div className="container mx-auto px-4 py-4">
@@ -26,6 +30,7 @@ const DashboardHeader = ({ user, onLogout }: DashboardHeaderProps) => {
           </div>
 
           <div className="flex items-center gap-4">
+            <LanguageSelector />
             <Button variant="ghost" size="icon" className="relative">
               <Bell className="w-5 h-5" />
               <Badge className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center p-0 text-xs bg-secondary">
@@ -44,7 +49,7 @@ const DashboardHeader = ({ user, onLogout }: DashboardHeaderProps) => {
               className="gap-2 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50 transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              Logout
+              {t("logout")}
             </Button>
           </div>
         </div>
