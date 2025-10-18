@@ -1,31 +1,34 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { TrendingUp, DollarSign, Droplets, Sprout } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const QuickStats = () => {
+  const { t } = useLanguage();
+  
   const stats = [
     {
-      title: "Active Crops",
+      title: t("activeCrops"),
       value: "12",
       change: "+2 this month",
       icon: Sprout,
       gradient: "from-primary to-primary/80",
     },
     {
-      title: "Est. Revenue",
+      title: t("estRevenue"),
       value: "₹2.4L",
       change: "+15% vs last year",
       icon: DollarSign,
       gradient: "from-secondary to-secondary/80",
     },
     {
-      title: "Water Usage",
+      title: t("waterUsage"),
       value: "850L",
       change: "-8% efficiency",
       icon: Droplets,
       gradient: "from-accent to-accent/80",
     },
     {
-      title: "Yield Forecast",
+      title: t("yieldForecast"),
       value: "98%",
       change: "Above average",
       icon: TrendingUp,

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { TrendingUp, TrendingDown, Minus, MapPin } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, MapPin, Filter } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface MarketPrice {
   crop_name: string;
@@ -12,16 +14,40 @@ interface MarketPrice {
 }
 
 const MarketPrices = () => {
+  const { t } = useLanguage();
   const [prices, setPrices] = useState<MarketPrice[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedState, setSelectedState] = useState<string>("all");
+
+  const states = [
+    "all",
+    "Andhra Pradesh",
+    "Odisha",
+    "Tamil Nadu",
+    "Karnataka",
+    "Kerala",
+    "West Bengal",
+    "Uttar Pradesh",
+    "Rajasthan",
+    "Haryana",
+    "Telangana",
+    "Bihar",
+    "Punjab",
+    "Maharashtra",
+  ];
 
   useEffect(() => {
     const fetchPrices = async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("market_prices")
         .select("*")
-        .order("created_at", { ascending: false })
-        .limit(6);
+        .order("created_at", { ascending: false });
+
+      if (selectedState !== "all") {
+        query = query.ilike("location", `%${selectedState}%`);
+      }
+
+      const { data, error } = await query.limit(8);
 
       if (!error && data) {
         setPrices(data);
@@ -30,7 +56,7 @@ const MarketPrices = () => {
     };
 
     fetchPrices();
-  }, []);
+  }, [selectedState]);
 
   const getTrendIcon = (trend: string) => {
     switch (trend) {
@@ -70,11 +96,28 @@ const MarketPrices = () => {
   return (
     <Card className="hover:shadow-lg transition-shadow">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-secondary" />
-          Market Prices
-        </CardTitle>
-        <CardDescription>Real-time prices across mandis</CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-secondary" />
+              {t("marketPrices")}
+            </CardTitle>
+            <CardDescription>Real-time prices across Indian mandis</CardDescription>
+          </div>
+          <Select value={selectedState} onValueChange={setSelectedState}>
+            <SelectTrigger className="w-[180px]">
+              <Filter className="w-4 h-4 mr-2" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {states.map((state) => (
+                <SelectItem key={state} value={state}>
+                  {state === "all" ? "All States" : state}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
@@ -93,7 +136,7 @@ const MarketPrices = () => {
               <div className="flex items-center gap-3">
                 <div className="text-right">
                   <p className="text-lg font-bold">₹{price.price_per_quintal}</p>
-                  <p className="text-xs text-muted-foreground">per quintal</p>
+                  <p className="text-xs text-muted-foreground">{t("pricePerQuintal")}</p>
                 </div>
                 <Badge className={`gap-1 ${getTrendColor(price.trend)}`}>
                   {getTrendIcon(price.trend)}

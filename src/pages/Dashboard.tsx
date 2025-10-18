@@ -9,6 +9,8 @@ import WeatherAdvisory from "@/components/dashboard/WeatherAdvisory";
 import MarketPrices from "@/components/dashboard/MarketPrices";
 import CropManagement from "@/components/dashboard/CropManagement";
 import BudgetTracker from "@/components/dashboard/BudgetTracker";
+import PestFinder from "@/components/dashboard/PestFinder";
+import CropRecommendation from "@/components/dashboard/CropRecommendation";
 import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
@@ -76,6 +78,11 @@ const Dashboard = () => {
         <div className="grid lg:grid-cols-2 gap-8">
           <WeatherAdvisory />
           <MarketPrices />
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-8">
+          <PestFinder />
+          <CropRecommendation />
         </div>
 
         <BudgetTracker />

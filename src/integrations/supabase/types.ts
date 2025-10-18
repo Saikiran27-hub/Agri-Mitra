@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      crop_recommendations: {
+        Row: {
+          created_at: string | null
+          expected_yield_per_acre: string | null
+          id: string
+          market_demand: string | null
+          recommended_crops: Json
+          season: string
+          soil_type: string
+          state: string
+          water_requirement: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          expected_yield_per_acre?: string | null
+          id?: string
+          market_demand?: string | null
+          recommended_crops: Json
+          season: string
+          soil_type: string
+          state: string
+          water_requirement?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          expected_yield_per_acre?: string | null
+          id?: string
+          market_demand?: string | null
+          recommended_crops?: Json
+          season?: string
+          soil_type?: string
+          state?: string
+          water_requirement?: string | null
+        }
+        Relationships: []
+      }
       crops: {
         Row: {
           actual_yield: number | null
@@ -179,6 +215,45 @@ export type Database = {
           location?: string
           price_per_quintal?: number
           trend?: string | null
+        }
+        Relationships: []
+      }
+      pest_library: {
+        Row: {
+          affected_crops: string[]
+          created_at: string | null
+          id: string
+          image_url: string | null
+          organic_alternatives: string | null
+          pest_name: string
+          pest_type: string
+          prevention_tips: string | null
+          recommended_pesticides: Json
+          symptoms: string
+        }
+        Insert: {
+          affected_crops: string[]
+          created_at?: string | null
+          id?: string
+          image_url?: string | null
+          organic_alternatives?: string | null
+          pest_name: string
+          pest_type: string
+          prevention_tips?: string | null
+          recommended_pesticides: Json
+          symptoms: string
+        }
+        Update: {
+          affected_crops?: string[]
+          created_at?: string | null
+          id?: string
+          image_url?: string | null
+          organic_alternatives?: string | null
+          pest_name?: string
+          pest_type?: string
+          prevention_tips?: string | null
+          recommended_pesticides?: Json
+          symptoms?: string
         }
         Relationships: []
       }

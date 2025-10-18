@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sprout, TrendingUp, Cloud, Users, Shield, Smartphone } from "lucide-react";
+import farmerHero from "@/assets/farmer-hero.jpg";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -40,36 +41,47 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-primary/5">
-      {/* Hero Section */}
-      <section className="container mx-auto px-4 py-20 text-center space-y-8">
-        <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-primary to-primary/80 rounded-3xl shadow-2xl mb-8">
-          <Sprout className="w-12 h-12 text-primary-foreground" />
+      {/* Hero Section with Background Image */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src={farmerHero} 
+            alt="Indian farmer in golden wheat field" 
+            className="w-full h-full object-cover opacity-20"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/70 to-background" />
         </div>
         
-        <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-secondary to-primary bg-clip-text text-transparent leading-tight">
-          AgriMitra
-        </h1>
-        
-        <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-          Your trusted companion for smarter farming. Increase income, reduce risks, and simplify farm management with data-driven insights.
-        </p>
+        <div className="relative z-10 container mx-auto px-4 py-20 text-center space-y-8">
+          <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-primary to-primary/80 rounded-3xl shadow-2xl mb-8 animate-fade-in">
+            <Sprout className="w-12 h-12 text-primary-foreground" />
+          </div>
+          
+          <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-secondary to-primary bg-clip-text text-transparent leading-tight animate-fade-in">
+            AgriMitra
+          </h1>
+          
+          <p className="text-xl md:text-2xl text-foreground/90 max-w-3xl mx-auto leading-relaxed animate-fade-in">
+            Your trusted companion for smarter farming. Increase income, reduce risks, and simplify farm management with data-driven insights.
+          </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
-          <Button 
-            size="lg" 
-            className="text-lg px-8 py-6 bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity shadow-lg"
-            onClick={() => navigate("/auth")}
-          >
-            Get Started
-          </Button>
-          <Button 
-            size="lg" 
-            variant="outline" 
-            className="text-lg px-8 py-6"
-            onClick={() => navigate("/auth")}
-          >
-            Sign In
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8 animate-fade-in">
+            <Button 
+              size="lg" 
+              className="text-lg px-8 py-6 bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity shadow-lg"
+              onClick={() => navigate("/auth")}
+            >
+              Get Started
+            </Button>
+            <Button 
+              size="lg" 
+              variant="outline" 
+              className="text-lg px-8 py-6"
+              onClick={() => navigate("/auth")}
+            >
+              Sign In
+            </Button>
+          </div>
         </div>
       </section>
 
