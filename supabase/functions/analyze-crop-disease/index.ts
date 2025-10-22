@@ -1,0 +1,129 @@
+import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { imageBase64, language = 'en' } = await req.json();
+    const geminiApiKey = Deno.env.get('gemini_api');
+
+    if (!geminiApiKey) {
+      throw new Error('Gemini API key not configured');
+    }
+
+    if (!imageBase64) {
+      throw new Error('No image provided');
+    }
+
+    // Remove data URL prefix if present
+    const base64Image = imageBase64.replace(/^data:image\/[a-z]+;base64,/, '');
+
+    const languagePrompts = {
+      en: 'English',
+      hi: 'Hindi',
+      mr: 'Marathi',
+      ta: 'Tamil',
+      bn: 'Bengali',
+      pa: 'Punjabi'
+    };
+
+    const targetLanguage = languagePrompts[language as keyof typeof languagePrompts] || 'English';
+
+    const prompt = `Analyze this crop image and identify any pest or disease. Respond in ${targetLanguage} language with the following structure:
+
+**Disease/Pest Name**: [Name of the identified disease or pest]
+
+**Symptoms & Cause**: [Brief description of visible symptoms and likely cause]
+
+**Chemical Treatment**: [Recommended chemical pesticides with dosage]
+
+**Organic Treatment**: [Natural/organic treatment options]
+
+**Prevention**: [Preventive measures for future crop cycles]
+
+**Urgency**: [Critical/Moderate/Low]
+
+If no disease or pest is detected, state that the crop appears healthy and provide general care tips.`;
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${geminiApiKey}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              {
+                inline_data: {
+                  mime_type: 'image/jpeg',
+                  data: base64Image
+                }
+              }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.4,
+            topK: 32,
+            topP: 1,
+            maxOutputTokens: 2048,
+          }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      console.error('Gemini API error:', errorData);
+      throw new Error(`Gemini API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const analysisText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to analyze image';
+
+    // Parse the response to extract structured data
+    const parseSection = (text: string, section: string): string => {
+      const regex = new RegExp(`\\*\\*${section}\\*\\*:?\\s*([^*]+)`, 'i');
+      const match = text.match(regex);
+      return match ? match[1].trim() : '';
+    };
+
+    const diseaseInfo = {
+      name: parseSection(analysisText, 'Disease/Pest Name') || parseSection(analysisText, 'Name'),
+      symptoms: parseSection(analysisText, 'Symptoms & Cause') || parseSection(analysisText, 'Symptoms'),
+      chemicalTreatment: parseSection(analysisText, 'Chemical Treatment'),
+      organicTreatment: parseSection(analysisText, 'Organic Treatment'),
+      prevention: parseSection(analysisText, 'Prevention'),
+      urgency: parseSection(analysisText, 'Urgency') || 'Moderate',
+      fullAnalysis: analysisText
+    };
+
+    return new Response(
+      JSON.stringify({ success: true, analysis: diseaseInfo }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in analyze-crop-disease function:', error);
+    return new Response(
+      JSON.stringify({ 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error occurred' 
+      }),
+      { 
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      }
+    );
+  }
+});

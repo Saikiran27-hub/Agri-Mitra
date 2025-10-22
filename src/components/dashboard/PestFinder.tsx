@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
-import { Bug, Search, Upload, AlertTriangle, Leaf, Droplets } from "lucide-react";
+import { Bug, Search, Upload, AlertTriangle, Leaf, Droplets, Loader2, Camera } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -24,13 +24,26 @@ interface Pest {
   organic_alternatives: string;
 }
 
+interface AIAnalysis {
+  name: string;
+  symptoms: string;
+  chemicalTreatment: string;
+  organicTreatment: string;
+  prevention: string;
+  urgency: string;
+  fullAnalysis: string;
+}
+
 const PestFinder = () => {
-  const { t } = useLanguage();
+  const { language } = useLanguage();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPest, setSelectedPest] = useState<Pest | null>(null);
   const [pests, setPests] = useState<Pest[]>([]);
   const [loading, setLoading] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<AIAnalysis | null>(null);
+  const [analyzingImage, setAnalyzingImage] = useState(false);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
   const searchPests = async () => {
     if (!searchTerm.trim()) {
@@ -69,6 +82,77 @@ const PestFinder = () => {
     }
   };
 
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file",
+        description: "Please upload a valid image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Image size should be less than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setAnalyzingImage(true);
+    setAiAnalysis(null);
+    setSelectedPest(null);
+
+    try {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const base64Image = reader.result as string;
+        setUploadedImage(base64Image);
+
+        try {
+          const { data, error } = await supabase.functions.invoke('analyze-crop-disease', {
+            body: { imageBase64: base64Image, language }
+          });
+
+          if (error) throw error;
+
+          if (data.success) {
+            setAiAnalysis(data.analysis);
+            toast({
+              title: "Analysis complete",
+              description: "Image analyzed successfully",
+            });
+          } else {
+            throw new Error(data.error || 'Analysis failed');
+          }
+        } catch (err) {
+          console.error('Analysis error:', err);
+          toast({
+            title: "Analysis failed",
+            description: "Failed to analyze image. Please try again.",
+            variant: "destructive",
+          });
+        } finally {
+          setAnalyzingImage(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (err) {
+      console.error('Image upload error:', err);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
+      setAnalyzingImage(false);
+    }
+  };
+
   const getPestTypeIcon = (type: string) => {
     switch (type) {
       case "insect":
@@ -89,6 +173,13 @@ const PestFinder = () => {
       default:
         return "bg-accent/10 text-accent border-accent/20";
     }
+  };
+
+  const getUrgencyVariant = (urgency: string) => {
+    const lower = urgency.toLowerCase();
+    if (lower.includes('critical')) return 'destructive';
+    if (lower.includes('moderate')) return 'default';
+    return 'secondary';
   };
 
   return (
@@ -118,20 +209,102 @@ const PestFinder = () => {
           </Button>
         </div>
 
-        {/* Upload Image Section */}
-        <div className="p-4 rounded-lg border-2 border-dashed border-border bg-muted/20 text-center">
-          <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground mb-2">
-            Upload pest/disease image for AI identification
+        {/* AI Image Analysis Section */}
+        <div className="border rounded-lg p-4 bg-gradient-to-r from-primary/10 to-secondary/10">
+          <p className="text-sm font-medium mb-3 flex items-center gap-2">
+            <Camera className="h-4 w-4" />
+            AI-Powered Disease Detection
           </p>
-          <Button variant="outline" size="sm" disabled>
-            <Upload className="w-4 h-4 mr-2" />
-            Coming Soon
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              className="flex-1"
+              disabled={analyzingImage}
+              onClick={() => document.getElementById('crop-image-upload')?.click()}
+            >
+              {analyzingImage ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload Photo
+                </>
+              )}
+            </Button>
+            <input
+              id="crop-image-upload"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageUpload}
+            />
+          </div>
+          {uploadedImage && (
+            <div className="mt-3">
+              <img 
+                src={uploadedImage} 
+                alt="Uploaded crop" 
+                className="w-full h-48 object-cover rounded-lg"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Results */}
-        {pests.length > 0 && (
+        {/* AI Analysis Results */}
+        {aiAnalysis && (
+          <div className="border rounded-lg p-4 bg-card">
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-lg font-semibold">{aiAnalysis.name || 'Analysis Result'}</h3>
+                <Badge variant={getUrgencyVariant(aiAnalysis.urgency)}>
+                  {aiAnalysis.urgency}
+                </Badge>
+              </div>
+            </div>
+
+            <Tabs defaultValue="symptoms" className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="symptoms">Symptoms</TabsTrigger>
+                <TabsTrigger value="chemical">Chemical</TabsTrigger>
+                <TabsTrigger value="organic">Organic</TabsTrigger>
+                <TabsTrigger value="prevention">Prevention</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="symptoms" className="space-y-2">
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.symptoms}</p>
+              </TabsContent>
+
+              <TabsContent value="chemical" className="space-y-2">
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.chemicalTreatment}</p>
+              </TabsContent>
+
+              <TabsContent value="organic" className="space-y-2">
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.organicTreatment}</p>
+              </TabsContent>
+
+              <TabsContent value="prevention" className="space-y-2">
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.prevention}</p>
+              </TabsContent>
+            </Tabs>
+
+            <Button 
+              variant="outline" 
+              className="w-full mt-4"
+              onClick={() => {
+                setAiAnalysis(null);
+                setUploadedImage(null);
+              }}
+            >
+              Analyze Another Image
+            </Button>
+          </div>
+        )}
+
+        {/* Search Results */}
+        {pests.length > 0 && !aiAnalysis && (
           <div className="space-y-3">
             <h3 className="font-semibold text-sm text-muted-foreground">
               Search Results ({pests.length})
@@ -161,8 +334,8 @@ const PestFinder = () => {
           </div>
         )}
 
-        {/* Detailed View */}
-        {selectedPest && (
+        {/* Database Pest Details */}
+        {selectedPest && !aiAnalysis && (
           <div className="space-y-4 p-6 rounded-lg bg-gradient-to-br from-destructive/5 to-destructive/10 border border-destructive/20">
             <div className="flex items-start justify-between">
               <div>
