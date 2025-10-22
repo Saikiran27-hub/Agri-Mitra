@@ -93,9 +93,16 @@ If no disease or pest is detected, state that the crop appears healthy and provi
 
     // Parse the response to extract structured data
     const parseSection = (text: string, section: string): string => {
-      const regex = new RegExp(`\\*\\*${section}\\*\\*:?\\s*([^*]+)`, 'i');
+      // Match section header and capture content until next section or end
+      const regex = new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\*\\*[A-Z]|$)`, 'i');
       const match = text.match(regex);
-      return match ? match[1].trim() : '';
+      if (!match) return '';
+      
+      // Clean up the matched text
+      let content = match[1].trim();
+      // Remove trailing asterisks and clean up
+      content = content.replace(/\*\*$/, '').trim();
+      return content;
     };
 
     const diseaseInfo = {
