@@ -210,26 +210,28 @@ const PestFinder = () => {
         </div>
 
         {/* AI Image Analysis Section */}
-        <div className="border rounded-lg p-4 bg-gradient-to-r from-primary/10 to-secondary/10">
-          <p className="text-sm font-medium mb-3 flex items-center gap-2">
-            <Camera className="h-4 w-4" />
-            AI-Powered Disease Detection
-          </p>
-          <div className="flex gap-2">
+        <Card className="bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Camera className="h-5 w-5 text-primary" />
+              AI-Powered Disease Detection
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <Button
               variant="outline"
-              className="flex-1"
+              className="w-full h-12 text-base"
               disabled={analyzingImage}
               onClick={() => document.getElementById('crop-image-upload')?.click()}
             >
               {analyzingImage ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Analyzing...
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                  Analyzing Image...
                 </>
               ) : (
                 <>
-                  <Upload className="h-4 w-4 mr-2" />
+                  <Upload className="h-5 w-5 mr-2" />
                   Upload Photo
                 </>
               )}
@@ -241,66 +243,119 @@ const PestFinder = () => {
               className="hidden"
               onChange={handleImageUpload}
             />
-          </div>
-          {uploadedImage && (
-            <div className="mt-3">
-              <img 
-                src={uploadedImage} 
-                alt="Uploaded crop" 
-                className="w-full h-48 object-cover rounded-lg"
-              />
-            </div>
-          )}
-        </div>
+            {uploadedImage && (
+              <div className="mt-4 space-y-3">
+                <img 
+                  src={uploadedImage} 
+                  alt="Uploaded crop" 
+                  className="w-full h-56 object-cover rounded-xl border-2 border-primary/10 shadow-sm"
+                />
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* AI Analysis Results */}
         {aiAnalysis && (
-          <div className="border rounded-lg p-4 bg-card">
-            <div className="mb-4">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-lg font-semibold">{aiAnalysis.name || 'Analysis Result'}</h3>
-                <Badge variant={getUrgencyVariant(aiAnalysis.urgency)}>
+          <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
+            <CardHeader className="pb-6">
+              <div className="flex flex-col gap-4">
+                <CardTitle className="text-2xl font-bold text-foreground leading-tight">
+                  {aiAnalysis.name || 'Analysis Result'}
+                </CardTitle>
+                <Badge 
+                  variant={getUrgencyVariant(aiAnalysis.urgency)}
+                  className="w-fit px-4 py-2 text-sm font-medium rounded-full"
+                >
+                  <AlertTriangle className="h-4 w-4 mr-2" />
                   {aiAnalysis.urgency}
                 </Badge>
               </div>
-            </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <Tabs defaultValue="symptoms" className="w-full">
+                <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted/50">
+                  <TabsTrigger value="symptoms" className="text-sm py-2.5 data-[state=active]:bg-background">
+                    <Leaf className="h-4 w-4 mr-1.5" />
+                    Symptoms
+                  </TabsTrigger>
+                  <TabsTrigger value="chemical" className="text-sm py-2.5 data-[state=active]:bg-background">
+                    <Droplets className="h-4 w-4 mr-1.5" />
+                    Chemical
+                  </TabsTrigger>
+                  <TabsTrigger value="organic" className="text-sm py-2.5 data-[state=active]:bg-background">
+                    <Leaf className="h-4 w-4 mr-1.5" />
+                    Organic
+                  </TabsTrigger>
+                  <TabsTrigger value="prevention" className="text-sm py-2.5 data-[state=active]:bg-background">
+                    <AlertTriangle className="h-4 w-4 mr-1.5" />
+                    Prevention
+                  </TabsTrigger>
+                </TabsList>
 
-            <Tabs defaultValue="symptoms" className="w-full">
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="symptoms">Symptoms</TabsTrigger>
-                <TabsTrigger value="chemical">Chemical</TabsTrigger>
-                <TabsTrigger value="organic">Organic</TabsTrigger>
-                <TabsTrigger value="prevention">Prevention</TabsTrigger>
-              </TabsList>
+                <TabsContent value="symptoms" className="mt-6">
+                  <div className="p-6 bg-muted/30 rounded-xl space-y-3">
+                    <h4 className="text-base font-semibold text-foreground mb-3">Identified Symptoms</h4>
+                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {aiAnalysis.symptoms}
+                    </p>
+                  </div>
+                </TabsContent>
 
-              <TabsContent value="symptoms" className="space-y-2">
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.symptoms}</p>
-              </TabsContent>
+                <TabsContent value="chemical" className="mt-6">
+                  <div className="p-6 bg-primary/5 rounded-xl border border-primary/10 space-y-3">
+                    <h4 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
+                      <Droplets className="h-5 w-5 text-primary" />
+                      Chemical Treatment
+                    </h4>
+                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {aiAnalysis.chemicalTreatment}
+                    </p>
+                  </div>
+                </TabsContent>
 
-              <TabsContent value="chemical" className="space-y-2">
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.chemicalTreatment}</p>
-              </TabsContent>
+                <TabsContent value="organic" className="mt-6">
+                  <div className="p-6 bg-secondary/5 rounded-xl border border-secondary/10 space-y-3">
+                    <h4 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
+                      <Leaf className="h-5 w-5 text-secondary" />
+                      Organic Treatment
+                    </h4>
+                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {aiAnalysis.organicTreatment}
+                    </p>
+                    <div className="mt-4 p-3 bg-secondary/10 rounded-lg">
+                      <p className="text-xs text-muted-foreground">
+                        💡 Organic solutions are safer for beneficial insects and the environment
+                      </p>
+                    </div>
+                  </div>
+                </TabsContent>
 
-              <TabsContent value="organic" className="space-y-2">
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.organicTreatment}</p>
-              </TabsContent>
+                <TabsContent value="prevention" className="mt-6">
+                  <div className="p-6 bg-accent/5 rounded-xl border border-accent/10 space-y-3">
+                    <h4 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5 text-accent" />
+                      Prevention Tips
+                    </h4>
+                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {aiAnalysis.prevention}
+                    </p>
+                  </div>
+                </TabsContent>
+              </Tabs>
 
-              <TabsContent value="prevention" className="space-y-2">
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{aiAnalysis.prevention}</p>
-              </TabsContent>
-            </Tabs>
-
-            <Button 
-              variant="outline" 
-              className="w-full mt-4"
-              onClick={() => {
-                setAiAnalysis(null);
-                setUploadedImage(null);
-              }}
-            >
-              Analyze Another Image
-            </Button>
-          </div>
+              <Button 
+                variant="outline" 
+                className="w-full mt-6 h-12 text-base"
+                onClick={() => {
+                  setAiAnalysis(null);
+                  setUploadedImage(null);
+                }}
+              >
+                Analyze Another Image
+              </Button>
+            </CardContent>
+          </Card>
         )}
 
         {/* Search Results */}
