@@ -48,6 +48,7 @@ const FarmCarousel = () => {
           opts={{
             align: "start",
             loop: true,
+            direction: "rtl",
           }}
           plugins={[
             Autoplay({
