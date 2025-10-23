@@ -72,12 +72,6 @@ const FarmCarousel = () => {
                   />
                   {/* Gradient overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-300" />
-                  {/* Caption */}
-                  <div className="absolute bottom-0 left-0 right-0 p-4">
-                    <p className="text-white font-medium text-sm md:text-base drop-shadow-lg">
-                      {image.caption}
-                    </p>
-                  </div>
                 </div>
               </CarouselItem>
             ))}
