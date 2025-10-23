@@ -6,28 +6,28 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
-import farmCart from "@/assets/farm-cart.png";
-import harvestFarmer from "@/assets/harvest-farmer.png";
-import farmerSickle from "@/assets/farmer-sickle.png";
-import farmerPhone from "@/assets/farmer-phone.png";
-import farmerSpray from "@/assets/farmer-spray.png";
-import ricePlanting from "@/assets/rice-planting.png";
-import farmerSeeding from "@/assets/farmer-seeding.png";
-import oxenPlowing from "@/assets/oxen-plowing.png";
-import oxenField from "@/assets/oxen-field.png";
-import farmerHero from "@/assets/farmer-hero.jpg";
+import carousel1 from "@/assets/carousel-1.png";
+import carousel2 from "@/assets/carousel-2.png";
+import carousel3 from "@/assets/carousel-3.png";
+import carousel4 from "@/assets/carousel-4.png";
+import carousel5 from "@/assets/carousel-5.png";
+import carousel6 from "@/assets/carousel-6.png";
+import carousel7 from "@/assets/carousel-7.png";
+import carousel8 from "@/assets/carousel-8.png";
+import carousel9 from "@/assets/carousel-9.png";
+import carousel10 from "@/assets/carousel-10.png";
 
 const carouselImages = [
-  { src: farmCart, caption: "Healthy crop stage" },
-  { src: harvestFarmer, caption: "Harvest season" },
-  { src: farmerSickle, caption: "Traditional farming" },
-  { src: farmerPhone, caption: "Smart agriculture" },
-  { src: farmerSpray, caption: "Crop protection" },
-  { src: ricePlanting, caption: "Rice cultivation" },
-  { src: farmerSeeding, caption: "Sowing season" },
-  { src: oxenPlowing, caption: "Land preparation" },
-  { src: oxenField, caption: "Traditional methods" },
-  { src: farmerHero, caption: "Farming excellence" },
+  carousel1,
+  carousel2,
+  carousel3,
+  carousel4,
+  carousel5,
+  carousel6,
+  carousel7,
+  carousel8,
+  carousel9,
+  carousel10,
 ];
 
 const FarmCarousel = () => {
@@ -39,16 +39,16 @@ const FarmCarousel = () => {
 
   return (
     <div
-      className={`transition-opacity duration-700 ${
+      className={`transition-opacity duration-1000 ease-in-out ${
         isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
-      <Card className="overflow-hidden border-none bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] p-4">
+      <Card className="overflow-hidden border-none bg-gradient-to-br from-background via-muted/30 to-primary/10 shadow-xl hover:shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:scale-[1.02] p-6 rounded-2xl">
         <Carousel
           opts={{
-            align: "start",
+            align: "center",
             loop: true,
-            direction: "rtl",
+            direction: "ltr",
           }}
           plugins={[
             Autoplay({
@@ -58,21 +58,21 @@ const FarmCarousel = () => {
           ]}
           className="w-full"
         >
-          <CarouselContent className="-ml-2 md:-ml-4">
+          <CarouselContent className="-ml-3 md:-ml-4">
             {carouselImages.map((image, index) => (
               <CarouselItem
                 key={index}
-                className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3"
+                className="pl-3 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/4"
               >
-                <div className="relative aspect-[4/3] overflow-hidden rounded-lg group">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-xl group shadow-md hover:shadow-xl transition-all duration-500">
                   <img
-                    src={image.src}
-                    alt={image.caption}
+                    src={image}
+                    alt={`Farm view ${index + 1}`}
                     loading={index > 2 ? "lazy" : "eager"}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    className="w-full h-full object-cover transition-all duration-700 ease-in-out group-hover:scale-110 group-hover:brightness-105"
                   />
-                  {/* Gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-300" />
+                  {/* Subtle gradient overlay for depth */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-primary/20 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
                 </div>
               </CarouselItem>
             ))}
