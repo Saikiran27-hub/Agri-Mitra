@@ -41,25 +41,33 @@ const WeatherAdvisory = () => {
             const city = data.address.city || data.address.town || data.address.village || "Your Location";
             setLocationName(city);
             
-            // Fetch weather based on location
-            const { data: weatherData, error } = await supabase
-              .from("weather_advisories")
-              .select("*")
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .single();
+            // Fetch live weather data from edge function
+            const { data: weatherData, error } = await supabase.functions.invoke('get-weather', {
+              body: { city }
+            });
 
             if (!error && weatherData) {
-              setWeather({ ...weatherData, location: city });
+              setWeather({
+                location: weatherData.location,
+                temperature_max: weatherData.temperatureMax,
+                temperature_min: weatherData.temperatureMin,
+                rainfall_mm: weatherData.rainfall,
+                humidity_percent: weatherData.humidity,
+                wind_speed_kmh: weatherData.windSpeed,
+                advisory_text: weatherData.advisory
+              });
+            } else {
+              throw new Error(error?.message || 'Failed to fetch weather data');
             }
             setUseLocation(true);
           } catch (error) {
-            console.error("Error fetching location name:", error);
+            console.error("Error fetching weather:", error);
             toast({
-              title: "Location Error",
-              description: "Could not fetch location name",
+              title: "Weather Error",
+              description: "Could not fetch live weather data",
               variant: "destructive",
             });
+            fetchDefaultWeather();
           }
           setLoading(false);
         },
