@@ -43,7 +43,7 @@ const FarmCarousel = () => {
         isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
-      <Card className="overflow-hidden border-none bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02]">
+      <Card className="overflow-hidden border-none bg-gradient-to-br from-card via-card/95 to-primary/5 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] p-4">
         <Carousel
           opts={{
             align: "start",
