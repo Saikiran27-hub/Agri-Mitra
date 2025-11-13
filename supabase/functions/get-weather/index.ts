@@ -11,10 +11,10 @@ serve(async (req) => {
   }
 
   try {
-    const { city } = await req.json();
+    const { city, lat, lon } = await req.json();
     
-    if (!city) {
-      throw new Error('City parameter is required');
+    if ((!city || city.trim().length === 0) && (lat === undefined || lon === undefined)) {
+      throw new Error('City or coordinates (lat, lon) are required');
     }
 
     const apiKey = Deno.env.get('OPENWEATHER_API_KEY');
@@ -23,30 +23,33 @@ serve(async (req) => {
     }
 
     const baseUrl = "https://api.openweathermap.org/data/2.5/weather";
+    const isCoords = typeof lat === 'number' && typeof lon === 'number';
+
     const params = new URLSearchParams({
-      q: city,
       appid: apiKey,
-      units: "metric"
+      units: "metric",
+      ...(isCoords ? { lat: String(lat), lon: String(lon) } : { q: city })
     });
 
-    console.log(`Fetching weather for city: ${city}`);
+    console.log(`Fetching weather for ${isCoords ? `coords: ${lat},${lon}` : `city: ${city}`}`);
     
     const response = await fetch(`${baseUrl}?${params}`);
     
     if (!response.ok) {
-      throw new Error(`OpenWeather API error: ${response.status}`);
+      const errText = await response.text();
+      throw new Error(`OpenWeather API error: ${response.status} - ${errText}`);
     }
 
     const data = await response.json();
 
     const weatherData = {
-      location: city,
+      location: data.name || city || (isCoords ? `${lat},${lon}` : "Unknown"),
       temperature: data.main.temp,
       temperatureMin: data.main.temp_min,
       temperatureMax: data.main.temp_max,
-      rainfall: data.rain?.['1h'] || 0,
+      rainfall: (data.rain?.['1h'] ?? data.rain?.['3h'] ?? 0),
       humidity: data.main.humidity,
-      windSpeed: data.wind.speed,
+      windSpeed: Number((data.wind.speed * 3.6).toFixed(1)), // km/h
       condition: data.weather[0].description,
       advisory: generateAdvisory(data)
     };

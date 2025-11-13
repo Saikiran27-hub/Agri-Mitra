@@ -77,7 +77,7 @@ const WeatherAdvisory = () => {
             
             // Fetch live weather data from edge function
             const { data: weatherData, error } = await supabase.functions.invoke('get-weather', {
-              body: { city }
+              body: { lat: latitude, lon: longitude }
             });
 
             if (!error && weatherData) {
