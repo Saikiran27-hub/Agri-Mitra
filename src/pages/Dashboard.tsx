@@ -8,6 +8,7 @@ import FarmCarousel from "@/components/dashboard/FarmCarousel";
 import QuickStats from "@/components/dashboard/QuickStats";
 import WeatherAdvisory from "@/components/dashboard/WeatherAdvisory";
 import MarketPrices from "@/components/dashboard/MarketPrices";
+import GovernmentSchemes from "@/components/dashboard/GovernmentSchemes";
 import CropManagement from "@/components/dashboard/CropManagement";
 import BudgetTracker from "@/components/dashboard/BudgetTracker";
 import PestFinder from "@/components/dashboard/PestFinder";
@@ -81,6 +82,8 @@ const Dashboard = () => {
           <WeatherAdvisory />
           <MarketPrices />
         </div>
+
+        <GovernmentSchemes />
 
         <div className="grid lg:grid-cols-2 gap-8">
           <PestFinder />

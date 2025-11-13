@@ -56,6 +56,11 @@ const MarketPrices = () => {
     };
 
     fetchPrices();
+    
+    // Auto-refresh every 2 hours (7200000 ms)
+    const intervalId = setInterval(fetchPrices, 7200000);
+    
+    return () => clearInterval(intervalId);
   }, [selectedState]);
 
   const getTrendIcon = (trend: string) => {
@@ -94,7 +99,7 @@ const MarketPrices = () => {
   }
 
   return (
-    <Card className="hover:shadow-lg transition-shadow">
+    <Card className="hover:shadow-lg transition-all duration-300 animate-fade-in">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>

@@ -24,6 +24,40 @@ const WeatherAdvisory = () => {
   const [loading, setLoading] = useState(true);
   const [locationName, setLocationName] = useState<string>("");
   const [useLocation, setUseLocation] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+
+  useEffect(() => {
+    // Request notification permission
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().then(permission => {
+        setNotificationsEnabled(permission === "granted");
+      });
+    } else if (Notification.permission === "granted") {
+      setNotificationsEnabled(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!weather || !notificationsEnabled) return;
+
+    // Check for weather alerts
+    if (weather.rainfall_mm > 5) {
+      new Notification("🌧️ Heavy Rainfall Alert", {
+        body: `Heavy rainfall expected (${weather.rainfall_mm}mm). Postpone irrigation and harvesting.`,
+        icon: "/favicon.ico"
+      });
+    } else if (weather.temperature_max > 35) {
+      new Notification("🌡️ High Temperature Alert", {
+        body: `Temperature: ${weather.temperature_max}°C. Ensure adequate irrigation and monitor crops.`,
+        icon: "/favicon.ico"
+      });
+    } else if (weather.wind_speed_kmh > 40) {
+      new Notification("💨 High Wind Alert", {
+        body: `Wind speed: ${weather.wind_speed_kmh} km/h. Secure equipment and protect crops.`,
+        icon: "/favicon.ico"
+      });
+    }
+  }, [weather, notificationsEnabled]);
 
   const getCurrentLocation = () => {
     setLoading(true);
@@ -124,7 +158,7 @@ const WeatherAdvisory = () => {
   }
 
   return (
-    <Card className="hover:shadow-lg transition-shadow">
+    <Card className="hover:shadow-lg transition-all duration-300 animate-fade-in">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
