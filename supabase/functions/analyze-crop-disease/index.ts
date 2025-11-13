@@ -13,10 +13,10 @@ serve(async (req) => {
 
   try {
     const { imageBase64, language = 'en' } = await req.json();
-    const geminiApiKey = Deno.env.get('gemini_api');
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
 
-    if (!geminiApiKey) {
-      throw new Error('Gemini API key not configured');
+    if (!lovableApiKey) {
+      throw new Error('LOVABLE_API_KEY not configured');
     }
 
     if (!imageBase64) {
@@ -54,42 +54,42 @@ serve(async (req) => {
 If no disease or pest is detected, state that the crop appears healthy and provide general care tips.`;
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${geminiApiKey}`,
+      'https://ai.gateway.lovable.dev/v1/chat/completions',
       {
         method: 'POST',
         headers: {
+          'Authorization': `Bearer ${lovableApiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              {
-                inline_data: {
-                  mime_type: 'image/jpeg',
-                  data: base64Image
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: prompt },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: `data:image/jpeg;base64,${base64Image}`
+                  }
                 }
-              }
-            ]
-          }],
-          generationConfig: {
-            temperature: 0.4,
-            topK: 32,
-            topP: 1,
-            maxOutputTokens: 2048,
-          }
+              ]
+            }
+          ],
+          max_tokens: 2048,
         })
       }
     );
 
     if (!response.ok) {
       const errorData = await response.text();
-      console.error('Gemini API error:', errorData);
-      throw new Error(`Gemini API error: ${response.status}`);
+      console.error('Lovable AI error:', errorData);
+      throw new Error(`Lovable AI error: ${response.status} - ${errorData}`);
     }
 
     const data = await response.json();
-    const analysisText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to analyze image';
+    const analysisText = data.choices?.[0]?.message?.content || 'Unable to analyze image';
 
     // Parse the response to extract structured data
     const parseSection = (text: string, section: string): string => {
