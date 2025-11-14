@@ -40,24 +40,97 @@ const WeatherAdvisory = () => {
   useEffect(() => {
     if (!weather || !notificationsEnabled) return;
 
-    // Check for weather alerts
-    if (weather.rainfall_mm > 5) {
-      new Notification("🌧️ Heavy Rainfall Alert", {
-        body: `Heavy rainfall expected (${weather.rainfall_mm}mm). Postpone irrigation and harvesting.`,
-        icon: "/favicon.ico"
-      });
-    } else if (weather.temperature_max > 35) {
-      new Notification("🌡️ High Temperature Alert", {
-        body: `Temperature: ${weather.temperature_max}°C. Ensure adequate irrigation and monitor crops.`,
-        icon: "/favicon.ico"
-      });
-    } else if (weather.wind_speed_kmh > 40) {
-      new Notification("💨 High Wind Alert", {
-        body: `Wind speed: ${weather.wind_speed_kmh} km/h. Secure equipment and protect crops.`,
-        icon: "/favicon.ico"
+    // Check for extreme weather conditions and send notifications
+    const notifications = [];
+
+    // Frost Alert - Critical for crop damage
+    if (weather.temperature_min < 5) {
+      notifications.push({
+        title: "❄️ Frost Alert - Critical",
+        body: `Temperature dropping to ${weather.temperature_min}°C. Protect sensitive crops immediately. Risk of frost damage.`,
+        tag: "frost"
       });
     }
-  }, [weather, notificationsEnabled]);
+
+    // Heat Wave Alert - Extreme heat
+    if (weather.temperature_max > 40) {
+      notifications.push({
+        title: "🔥 Heat Wave Alert - Extreme",
+        body: `Extreme temperature: ${weather.temperature_max}°C. Increase irrigation frequency. Monitor livestock and crops for heat stress.`,
+        tag: "heatwave"
+      });
+    } else if (weather.temperature_max > 35) {
+      notifications.push({
+        title: "🌡️ High Temperature Alert",
+        body: `Temperature: ${weather.temperature_max}°C. Ensure adequate irrigation and monitor crops for heat stress.`,
+        tag: "hightemp"
+      });
+    }
+
+    // Heavy Rainfall Alerts - Multiple levels
+    if (weather.rainfall_mm > 50) {
+      notifications.push({
+        title: "🌊 Extreme Rainfall Alert",
+        body: `Severe rainfall expected (${weather.rainfall_mm}mm). Risk of flooding. Secure all equipment and livestock. Postpone all field activities.`,
+        tag: "extremerain"
+      });
+    } else if (weather.rainfall_mm > 20) {
+      notifications.push({
+        title: "🌧️ Heavy Rainfall Alert",
+        body: `Heavy rainfall expected (${weather.rainfall_mm}mm). Postpone irrigation, harvesting, and spraying activities.`,
+        tag: "heavyrain"
+      });
+    } else if (weather.rainfall_mm > 5) {
+      notifications.push({
+        title: "🌦️ Moderate Rainfall Alert",
+        body: `Rainfall expected (${weather.rainfall_mm}mm). Adjust irrigation schedules accordingly.`,
+        tag: "rain"
+      });
+    }
+
+    // High Wind Alert
+    if (weather.wind_speed_kmh > 50) {
+      notifications.push({
+        title: "💨 Severe Wind Alert",
+        body: `Severe winds: ${weather.wind_speed_kmh} km/h. Risk of crop damage. Secure all equipment, greenhouses, and protective structures.`,
+        tag: "severewind"
+      });
+    } else if (weather.wind_speed_kmh > 40) {
+      notifications.push({
+        title: "🌬️ High Wind Alert",
+        body: `Wind speed: ${weather.wind_speed_kmh} km/h. Secure equipment and protect crops.`,
+        tag: "wind"
+      });
+    }
+
+    // High Humidity Alert - Disease risk
+    if (weather.humidity_percent > 85) {
+      notifications.push({
+        title: "💧 High Humidity Alert",
+        body: `Humidity: ${weather.humidity_percent}%. Increased risk of fungal diseases and pests. Monitor crops closely.`,
+        tag: "humidity"
+      });
+    }
+
+    // Send notifications (limit to avoid spam)
+    notifications.slice(0, 2).forEach(notif => {
+      new Notification(notif.title, {
+        body: notif.body,
+        icon: "/favicon.ico",
+        tag: notif.tag,
+        requireInteraction: true
+      });
+    });
+
+    // Show toast for all critical alerts
+    if (notifications.length > 0) {
+      toast({
+        title: "⚠️ Weather Alerts",
+        description: `${notifications.length} extreme weather condition(s) detected. Check notifications for details.`,
+        variant: "destructive"
+      });
+    }
+  }, [weather, notificationsEnabled, toast]);
 
   const getCurrentLocation = () => {
     setLoading(true);
