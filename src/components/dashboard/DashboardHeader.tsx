@@ -39,9 +39,11 @@ const DashboardHeader = ({ user, onLogout }: DashboardHeaderProps) => {
             </Button>
             <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground font-semibold text-sm">
-                {user?.email?.[0].toUpperCase()}
+                {(user?.user_metadata?.full_name?.[0] || user?.email?.[0] || "U").toUpperCase()}
               </div>
-              <span className="text-sm font-medium">{user?.email}</span>
+              <span className="text-sm font-medium">
+                {user?.user_metadata?.full_name || user?.email}
+              </span>
             </div>
             <Button 
               onClick={onLogout} 
