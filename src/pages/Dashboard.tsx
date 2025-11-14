@@ -7,6 +7,7 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import FarmCarousel from "@/components/dashboard/FarmCarousel";
 import QuickStats from "@/components/dashboard/QuickStats";
 import WeatherAdvisory from "@/components/dashboard/WeatherAdvisory";
+import WeatherForecast from "@/components/dashboard/WeatherForecast";
 import MarketPrices from "@/components/dashboard/MarketPrices";
 import GovernmentSchemes from "@/components/dashboard/GovernmentSchemes";
 import CropManagement from "@/components/dashboard/CropManagement";
@@ -82,6 +83,8 @@ const Dashboard = () => {
           <WeatherAdvisory />
           <MarketPrices />
         </div>
+
+        <WeatherForecast />
 
         <GovernmentSchemes />
 

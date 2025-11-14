@@ -41,9 +41,9 @@ async function reverseGeocode(lat: number, lon: number): Promise<string> {
   }
 }
 
-// Helper: Fetch weather from Open-Meteo (free, no API key)
+// Helper: Fetch weather and forecast from Open-Meteo (free, no API key)
 async function fetchWeather(lat: number, lon: number) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=relativehumidity_2m,precipitation,windspeed_10m,temperature_2m&timezone=auto`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=relativehumidity_2m,precipitation,windspeed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=auto&forecast_days=6`;
   const response = await fetch(url);
   
   if (!response.ok) {
@@ -53,6 +53,7 @@ async function fetchWeather(lat: number, lon: number) {
   const data = await response.json();
   const current = data.current_weather || {};
   const hourly = data.hourly || {};
+  const daily = data.daily || {};
 
   const temp = current.temperature;
   const windKph = current.windspeed;
@@ -91,12 +92,31 @@ async function fetchWeather(lat: number, lon: number) {
   };
   const condition = codeMap[weatherCode] || "Unknown";
 
+  // Process 5-day forecast (skip today, take next 5 days)
+  const forecast = [];
+  const dates = daily.time || [];
+  const maxTemps = daily.temperature_2m_max || [];
+  const minTemps = daily.temperature_2m_min || [];
+  const precipSums = daily.precipitation_sum || [];
+  const weatherCodes = daily.weathercode || [];
+
+  for (let i = 1; i <= 5 && i < dates.length; i++) {
+    forecast.push({
+      date: dates[i],
+      temperatureMax: maxTemps[i],
+      temperatureMin: minTemps[i],
+      rainfall: precipSums[i],
+      condition: codeMap[weatherCodes[i]] || "Unknown"
+    });
+  }
+
   return {
     temperature: temp,
     humidity: humidity || 50,
     windSpeed: windKph,
     rainfall: precipitation,
     condition,
+    forecast
   };
 }
 
@@ -153,7 +173,8 @@ serve(async (req) => {
       humidity: weather.humidity,
       windSpeed: weather.windSpeed,
       condition: weather.condition,
-      advisory: generateAdvisory(weather)
+      advisory: generateAdvisory(weather),
+      forecast: weather.forecast
     };
 
     console.log('Weather data fetched successfully:', weatherData);
