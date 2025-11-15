@@ -274,20 +274,32 @@ const PestFinder = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               <Tabs defaultValue="symptoms" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted/50">
-                  <TabsTrigger value="symptoms" className="text-sm py-2.5 data-[state=active]:bg-background">
+                <TabsList className="grid w-full grid-cols-4 h-auto p-1.5 bg-muted rounded-lg">
+                  <TabsTrigger 
+                    value="symptoms" 
+                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                  >
                     <Leaf className="h-4 w-4 mr-1.5" />
                     Symptoms
                   </TabsTrigger>
-                  <TabsTrigger value="chemical" className="text-sm py-2.5 data-[state=active]:bg-background">
+                  <TabsTrigger 
+                    value="chemical" 
+                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                  >
                     <Droplets className="h-4 w-4 mr-1.5" />
                     Chemical
                   </TabsTrigger>
-                  <TabsTrigger value="organic" className="text-sm py-2.5 data-[state=active]:bg-background">
+                  <TabsTrigger 
+                    value="organic" 
+                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                  >
                     <Leaf className="h-4 w-4 mr-1.5" />
                     Organic
                   </TabsTrigger>
-                  <TabsTrigger value="prevention" className="text-sm py-2.5 data-[state=active]:bg-background">
+                  <TabsTrigger 
+                    value="prevention" 
+                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                  >
                     <AlertTriangle className="h-4 w-4 mr-1.5" />
                     Prevention
                   </TabsTrigger>
@@ -405,11 +417,31 @@ const PestFinder = () => {
             </div>
 
             <Tabs defaultValue="symptoms" className="w-full">
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="symptoms">Symptoms</TabsTrigger>
-                <TabsTrigger value="treatment">Treatment</TabsTrigger>
-                <TabsTrigger value="organic">Organic</TabsTrigger>
-                <TabsTrigger value="prevention">Prevention</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-4 h-auto p-1.5 bg-muted rounded-lg">
+                <TabsTrigger 
+                  value="symptoms"
+                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                >
+                  Symptoms
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="treatment"
+                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                >
+                  Chemical
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="organic"
+                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                >
+                  Organic
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="prevention"
+                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                >
+                  Prevention
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="symptoms" className="space-y-3">
