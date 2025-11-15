@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useNotifications } from "@/contexts/NotificationContext";
 
 interface WeatherData {
   location: string;
@@ -20,6 +21,7 @@ interface WeatherData {
 const WeatherAdvisory = () => {
   const { t } = useLanguage();
   const { toast } = useToast();
+  const { addNotification } = useNotifications();
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
   const [locationName, setLocationName] = useState<string>("");
@@ -112,7 +114,16 @@ const WeatherAdvisory = () => {
       });
     }
 
-    // Send notifications (limit to avoid spam)
+    // Add all notifications to notification center
+    notifications.forEach(notification => {
+      addNotification({
+        title: notification.title,
+        message: notification.body,
+        type: "weather"
+      });
+    });
+
+    // Send browser notifications (limit to avoid spam)
     notifications.slice(0, 2).forEach(notif => {
       new Notification(notif.title, {
         body: notif.body,

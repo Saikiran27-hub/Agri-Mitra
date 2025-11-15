@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, IndianRupee, Sprout, Tractor } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useNotifications } from "@/contexts/NotificationContext";
 
 interface Scheme {
   name: string;
@@ -12,6 +14,7 @@ interface Scheme {
 
 const GovernmentSchemes = () => {
   const { t } = useLanguage();
+  const { addNotification } = useNotifications();
   
   const schemes: Scheme[] = [
     {
@@ -51,6 +54,25 @@ const GovernmentSchemes = () => {
       icon: Sprout
     }
   ];
+
+  // Add notifications for schemes on component mount
+  useEffect(() => {
+    const notifiedSchemes = localStorage.getItem("notified-schemes");
+    const notifiedList = notifiedSchemes ? JSON.parse(notifiedSchemes) : [];
+    
+    schemes.forEach(scheme => {
+      if (!notifiedList.includes(scheme.name)) {
+        addNotification({
+          title: "New Government Scheme Available",
+          message: `${scheme.name} - ${scheme.description}`,
+          type: "scheme"
+        });
+        notifiedList.push(scheme.name);
+      }
+    });
+    
+    localStorage.setItem("notified-schemes", JSON.stringify(notifiedList));
+  }, []);
 
   return (
     <Card className="hover:shadow-lg transition-all duration-300 animate-fade-in">
