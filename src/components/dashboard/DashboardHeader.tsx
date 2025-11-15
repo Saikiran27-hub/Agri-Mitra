@@ -1,8 +1,8 @@
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { Sprout, LogOut, Bell } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Sprout, LogOut } from "lucide-react";
 import LanguageSelector from "./LanguageSelector";
+import NotificationDropdown from "./NotificationDropdown";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface DashboardHeaderProps {
@@ -31,12 +31,7 @@ const DashboardHeader = ({ user, onLogout }: DashboardHeaderProps) => {
 
           <div className="flex items-center gap-4">
             <LanguageSelector />
-            <Button variant="ghost" size="icon" className="relative">
-              <Bell className="w-5 h-5" />
-              <Badge className="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center p-0 text-xs bg-secondary">
-                3
-              </Badge>
-            </Button>
+            <NotificationDropdown />
             <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground font-semibold text-sm">
                 {(user?.user_metadata?.full_name?.[0] || user?.email?.[0] || "U").toUpperCase()}
