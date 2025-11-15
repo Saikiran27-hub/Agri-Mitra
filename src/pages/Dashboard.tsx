@@ -10,8 +10,6 @@ import WeatherAdvisory from "@/components/dashboard/WeatherAdvisory";
 import WeatherForecast from "@/components/dashboard/WeatherForecast";
 import MarketPrices from "@/components/dashboard/MarketPrices";
 import GovernmentSchemes from "@/components/dashboard/GovernmentSchemes";
-import CropManagement from "@/components/dashboard/CropManagement";
-import BudgetTracker from "@/components/dashboard/BudgetTracker";
 import PestFinder from "@/components/dashboard/PestFinder";
 import CropRecommendation from "@/components/dashboard/CropRecommendation";
 import { Loader2 } from "lucide-react";
@@ -92,10 +90,6 @@ const Dashboard = () => {
           <PestFinder />
           <CropRecommendation />
         </div>
-
-        <BudgetTracker />
-
-        <CropManagement userId={user?.id} />
       </main>
     </div>
   );
