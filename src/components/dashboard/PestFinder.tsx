@@ -320,9 +320,19 @@ const PestFinder = () => {
                       <Droplets className="h-5 w-5 text-primary" />
                       Chemical Treatment
                     </h4>
-                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
-                      {aiAnalysis.chemicalTreatment}
-                    </p>
+                    <div className="space-y-3">
+                      {aiAnalysis.chemicalTreatment.split(/\d+\.|•|-/).filter(item => item.trim()).map((item, idx) => (
+                        <div key={idx} className="flex gap-3 items-start">
+                          <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold">
+                            {idx + 1}
+                          </span>
+                          <p className="text-sm text-foreground/80 leading-relaxed flex-1">
+                            <span className="font-semibold text-primary">{item.split(':')[0]}:</span>
+                            {item.split(':').slice(1).join(':')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </TabsContent>
 
@@ -332,9 +342,19 @@ const PestFinder = () => {
                       <Leaf className="h-5 w-5 text-secondary" />
                       Organic Treatment
                     </h4>
-                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
-                      {aiAnalysis.organicTreatment}
-                    </p>
+                    <div className="space-y-3">
+                      {aiAnalysis.organicTreatment.split(/\d+\.|•|-/).filter(item => item.trim()).map((item, idx) => (
+                        <div key={idx} className="flex gap-3 items-start">
+                          <span className="flex-shrink-0 w-6 h-6 rounded-full bg-secondary/20 text-secondary flex items-center justify-center text-xs font-bold">
+                            {idx + 1}
+                          </span>
+                          <p className="text-sm text-foreground/80 leading-relaxed flex-1">
+                            <span className="font-semibold text-secondary">{item.split(':')[0]}:</span>
+                            {item.split(':').slice(1).join(':')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                     <div className="mt-4 p-3 bg-secondary/10 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         💡 Organic solutions are safer for beneficial insects and the environment
@@ -349,9 +369,19 @@ const PestFinder = () => {
                       <AlertTriangle className="h-5 w-5 text-accent" />
                       Prevention Tips
                     </h4>
-                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
-                      {aiAnalysis.prevention}
-                    </p>
+                    <div className="space-y-3">
+                      {aiAnalysis.prevention.split(/\d+\.|•|-/).filter(item => item.trim()).map((item, idx) => (
+                        <div key={idx} className="flex gap-3 items-start">
+                          <span className="flex-shrink-0 w-6 h-6 rounded-full bg-accent/20 text-accent flex items-center justify-center text-xs font-bold">
+                            {idx + 1}
+                          </span>
+                          <p className="text-sm text-foreground/80 leading-relaxed flex-1">
+                            <span className="font-semibold text-accent">{item.split(':')[0]}:</span>
+                            {item.split(':').slice(1).join(':')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </TabsContent>
               </Tabs>
