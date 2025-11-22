@@ -107,7 +107,7 @@ const MarketPrices = () => {
               <TrendingUp className="w-5 h-5 text-secondary" />
               {t("marketPrices")}
             </CardTitle>
-            <CardDescription>Real-time prices across Indian mandis</CardDescription>
+            <CardDescription>{t("realtimePrices")}</CardDescription>
           </div>
           <Select value={selectedState} onValueChange={setSelectedState}>
             <SelectTrigger className="w-[180px]">
@@ -117,7 +117,7 @@ const MarketPrices = () => {
             <SelectContent>
               {states.map((state) => (
                 <SelectItem key={state} value={state}>
-                  {state === "all" ? "All States" : state}
+                  {state === "all" ? t("allStates") : state}
                 </SelectItem>
               ))}
             </SelectContent>

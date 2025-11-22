@@ -79,9 +79,9 @@ const GovernmentSchemes = () => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <IndianRupee className="w-5 h-5 text-secondary" />
-          Government Schemes
+          {t("govSchemes")}
         </CardTitle>
-        <CardDescription>Latest agricultural schemes and subsidies from Government of India</CardDescription>
+        <CardDescription>{t("latestSchemes")}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid md:grid-cols-2 gap-4">
@@ -107,7 +107,7 @@ const GovernmentSchemes = () => {
                   className="w-full gap-2 hover:bg-primary hover:text-primary-foreground transition-colors"
                   onClick={() => window.open(scheme.link, "_blank")}
                 >
-                  Apply Now
+                  {t("applyNow")}
                   <ExternalLink className="w-3 h-3" />
                 </Button>
               </div>
