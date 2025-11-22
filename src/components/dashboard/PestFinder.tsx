@@ -25,7 +25,10 @@ interface Pest {
 }
 
 interface AIAnalysis {
+  cropName: string;
+  cropScientificName: string;
   name: string;
+  pestScientificName: string;
   symptoms: string;
   chemicalTreatment: string;
   organicTreatment: string;
@@ -260,9 +263,27 @@ const PestFinder = () => {
           <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
             <CardHeader className="pb-6">
               <div className="flex flex-col gap-4">
-                <CardTitle className="text-2xl font-bold text-foreground leading-tight">
-                  {aiAnalysis.name || 'Analysis Result'}
-                </CardTitle>
+                <div className="space-y-3">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-sm font-medium text-muted-foreground">Crop:</span>
+                      <h3 className="text-lg font-semibold text-foreground">{aiAnalysis.cropName}</h3>
+                      {aiAnalysis.cropScientificName && (
+                        <span className="text-sm italic text-muted-foreground">({aiAnalysis.cropScientificName})</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <CardTitle className="text-2xl font-bold text-foreground leading-tight">
+                      {aiAnalysis.name || 'Analysis Result'}
+                    </CardTitle>
+                    {aiAnalysis.pestScientificName && (
+                      <p className="text-base italic text-muted-foreground">
+                        {aiAnalysis.pestScientificName}
+                      </p>
+                    )}
+                  </div>
+                </div>
                 <Badge 
                   variant={getUrgencyVariant(aiAnalysis.urgency)}
                   className="w-fit px-4 py-2 text-sm font-medium rounded-full"

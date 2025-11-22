@@ -41,7 +41,13 @@ serve(async (req) => {
 
 Provide your analysis in ${targetLanguage} language using EXACTLY this format (include the section headers with **):
 
-**Disease/Pest Name**: [Provide the specific name of the disease or pest you identify]
+**Crop Name**: [Identify the crop type, e.g., "Sugarcane", "Rice", "Wheat"]
+
+**Crop Scientific Name**: [Provide the scientific name of the crop, e.g., "Saccharum officinarum"]
+
+**Disease/Pest Name**: [Provide the specific common name of the disease or pest you identify]
+
+**Pest Scientific Name**: [Provide the scientific name of the pest/disease organism, e.g., "Chilo sacchariphagus"]
 
 **Symptoms & Cause**: [Describe the visible symptoms and explain what causes this issue]
 
@@ -120,9 +126,12 @@ IMPORTANT: Make sure each section has detailed, actionable information. If the c
     };
 
     const diseaseInfo = {
+      cropName: parseSection(analysisText, 'Crop Name') || 'Unknown Crop',
+      cropScientificName: parseSection(analysisText, 'Crop Scientific Name') || '',
       name: parseSection(analysisText, 'Disease/Pest Name') || 
             parseSection(analysisText, 'Name') || 
             'Unidentified Issue',
+      pestScientificName: parseSection(analysisText, 'Pest Scientific Name') || '',
       symptoms: parseSection(analysisText, 'Symptoms & Cause') || 
                 parseSection(analysisText, 'Symptoms') || 
                 'Unable to determine symptoms from image',
