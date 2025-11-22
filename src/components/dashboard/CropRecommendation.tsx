@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { Sprout, TrendingUp, Droplets, DollarSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface CropRecommendation {
   id: string;
@@ -39,6 +40,7 @@ const soilTypes = [
 ];
 
 const CropRecommendation = () => {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const [state, setState] = useState("");
   const [season, setSeason] = useState("");
@@ -116,10 +118,10 @@ const CropRecommendation = () => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Sprout className="w-5 h-5 text-secondary" />
-          Crop Recommendation System
+          {t("cropRecommendation")}
         </CardTitle>
         <CardDescription>
-          Get AI-powered crop suggestions based on your farm conditions
+          {t("aiCropSuggestions")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">

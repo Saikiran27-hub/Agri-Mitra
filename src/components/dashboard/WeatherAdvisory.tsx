@@ -257,7 +257,7 @@ const WeatherAdvisory = () => {
           {!useLocation && (
             <Button onClick={getCurrentLocation} variant="outline" size="sm">
               <MapPin className="w-4 h-4 mr-2" />
-              Use My Location
+              {t("useMyLocation")}
             </Button>
           )}
         </div>

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Cloud, Droplets, Thermometer, CloudRain, Sun, CloudDrizzle, CloudSnow } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ForecastDay {
   date: string;
@@ -14,6 +15,7 @@ interface ForecastDay {
 }
 
 const WeatherForecast = () => {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const [forecast, setForecast] = useState<ForecastDay[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,9 +117,9 @@ const WeatherForecast = () => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Cloud className="h-5 w-5" />
-          5-Day Weather Forecast
+          {t("weatherForecast")}
         </CardTitle>
-        <CardDescription>Plan your farming activities ahead</CardDescription>
+        <CardDescription>{t("planActivities")}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid gap-3">
@@ -130,7 +132,7 @@ const WeatherForecast = () => {
                 <div className="text-center min-w-[80px]">
                   <p className="text-sm font-medium">{formatDate(day.date)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {index === 0 ? 'Tomorrow' : `Day ${index + 1}`}
+                    {index === 0 ? t("tomorrow") : `${t("day")} ${index + 1}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -152,7 +154,7 @@ const WeatherForecast = () => {
                   <Droplets className="h-4 w-4 text-blue-500" />
                   <div className="text-right min-w-[60px]">
                     <p className="text-sm font-semibold">{day.rainfall}mm</p>
-                    <p className="text-xs text-muted-foreground">Rain</p>
+                    <p className="text-xs text-muted-foreground">{t("rain")}</p>
                   </div>
                 </div>
               </div>
