@@ -37,21 +37,23 @@ serve(async (req) => {
 
     const targetLanguage = languagePrompts[language as keyof typeof languagePrompts] || 'English';
 
-    const prompt = `Analyze this crop image and identify any pest or disease. Respond in ${targetLanguage} language with the following structure:
+    const prompt = `You are an expert agricultural pathologist. Analyze this crop image carefully and identify any pest, disease, or health issues.
 
-**Disease/Pest Name**: [Name of the identified disease or pest]
+Provide your analysis in ${targetLanguage} language using EXACTLY this format (include the section headers with **):
 
-**Symptoms & Cause**: [Brief description of visible symptoms and likely cause]
+**Disease/Pest Name**: [Provide the specific name of the disease or pest you identify]
 
-**Chemical Treatment**: [Recommended chemical pesticides with dosage]
+**Symptoms & Cause**: [Describe the visible symptoms and explain what causes this issue]
 
-**Organic Treatment**: [Natural/organic treatment options]
+**Chemical Treatment**: [List 2-3 specific chemical pesticides or fungicides with dosages. For example: "1. Mancozeb 75% WP at 2g/liter of water, 2. Copper oxychloride at 3g/liter"]
 
-**Prevention**: [Preventive measures for future crop cycles]
+**Organic Treatment**: [Provide 2-3 natural/organic treatment methods. For example: "1. Neem oil spray (5ml per liter), 2. Bacillus thuringiensis application, 3. Garlic and chili spray"]
 
-**Urgency**: [Critical/Moderate/Low]
+**Prevention**: [Give 3-4 specific preventive measures for future. For example: "1. Crop rotation, 2. Remove infected plant debris, 3. Maintain proper spacing"]
 
-If no disease or pest is detected, state that the crop appears healthy and provide general care tips.`;
+**Urgency**: [State either "Critical", "Moderate", or "Low"]
+
+IMPORTANT: Make sure each section has detailed, actionable information. If the crop appears healthy, still provide general care recommendations in each section.`;
 
     const response = await fetch(
       'https://ai.gateway.lovable.dev/v1/chat/completions',
@@ -93,27 +95,48 @@ If no disease or pest is detected, state that the crop appears healthy and provi
 
     // Parse the response to extract structured data
     const parseSection = (text: string, section: string): string => {
-      // Match section header and capture content until next section or end
-      const regex = new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\*\\*[A-Z]|$)`, 'i');
-      const match = text.match(regex);
-      if (!match) return '';
+      // Try multiple patterns to capture the section content
+      const patterns = [
+        // Pattern 1: **Section**: content
+        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\*\\*[A-Z]|$)`, 'i'),
+        // Pattern 2: **Section** (without colon)
+        new RegExp(`\\*\\*${section}\\*\\*\\s+([\\s\\S]*?)(?=\\n\\*\\*[A-Z]|$)`, 'i'),
+        // Pattern 3: Section: (without asterisks)
+        new RegExp(`${section}:?\\s*([\\s\\S]*?)(?=\\n[A-Z][a-z]+:|$)`, 'i')
+      ];
       
-      // Clean up the matched text
-      let content = match[1].trim();
-      // Remove trailing asterisks and clean up
-      content = content.replace(/\*\*$/, '').trim();
-      return content;
+      for (const regex of patterns) {
+        const match = text.match(regex);
+        if (match && match[1]) {
+          let content = match[1].trim();
+          // Remove trailing asterisks and extra whitespace
+          content = content.replace(/\*\*$/g, '').trim();
+          // Remove empty brackets like [content]
+          content = content.replace(/^\[|\]$/g, '');
+          if (content.length > 5) return content; // Ensure meaningful content
+        }
+      }
+      return '';
     };
 
     const diseaseInfo = {
-      name: parseSection(analysisText, 'Disease/Pest Name') || parseSection(analysisText, 'Name'),
-      symptoms: parseSection(analysisText, 'Symptoms & Cause') || parseSection(analysisText, 'Symptoms'),
-      chemicalTreatment: parseSection(analysisText, 'Chemical Treatment'),
-      organicTreatment: parseSection(analysisText, 'Organic Treatment'),
-      prevention: parseSection(analysisText, 'Prevention'),
+      name: parseSection(analysisText, 'Disease/Pest Name') || 
+            parseSection(analysisText, 'Name') || 
+            'Unidentified Issue',
+      symptoms: parseSection(analysisText, 'Symptoms & Cause') || 
+                parseSection(analysisText, 'Symptoms') || 
+                'Unable to determine symptoms from image',
+      chemicalTreatment: parseSection(analysisText, 'Chemical Treatment') || 
+                         'No chemical treatment recommendations available. Please consult a local agricultural expert.',
+      organicTreatment: parseSection(analysisText, 'Organic Treatment') || 
+                        'No organic treatment recommendations available. Try neem oil spray or biological controls.',
+      prevention: parseSection(analysisText, 'Prevention') || 
+                  'Maintain good crop hygiene, ensure proper spacing, and monitor regularly.',
       urgency: parseSection(analysisText, 'Urgency') || 'Moderate',
       fullAnalysis: analysisText
     };
+
+    console.log('Parsed disease info:', diseaseInfo);
 
     return new Response(
       JSON.stringify({ success: true, analysis: diseaseInfo }),
