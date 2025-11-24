@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Sprout, Mail, Lock, User, Phone } from "lucide-react";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -16,18 +16,37 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const sendOtp = async (e: React.FormEvent) => {
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (password !== confirmPassword) {
+      toast({
+        title: "Error",
+        description: "Passwords do not match",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 6 characters",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await supabase.auth.signUp({
         email,
+        password,
         options: {
           data: {
             full_name: fullName,
@@ -39,37 +58,7 @@ const Auth = () => {
       if (error) throw error;
 
       toast({
-        title: "OTP Sent!",
-        description: "Check your email for the verification code.",
-      });
-
-      setShowOtpInput(true);
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const verifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      const { error } = await supabase.auth.verifyOtp({
-        email,
-        token: otp,
-        type: 'email'
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Account verified!",
+        title: "Account created!",
         description: "Welcome to AgriMitra.",
       });
       navigate("/dashboard");
@@ -167,48 +156,8 @@ const Auth = () => {
                 {loading ? "Please wait..." : "Login"}
               </Button>
             </form>
-          ) : showOtpInput ? (
-            <form onSubmit={verifyOtp} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="otp">Enter OTP</Label>
-                <div className="flex justify-center">
-                  <InputOTP
-                    maxLength={6}
-                    value={otp}
-                    onChange={(value) => setOtp(value)}
-                  >
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-                <p className="text-xs text-center text-muted-foreground mt-2">
-                  OTP sent to your email
-                </p>
-              </div>
-              <Button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
-                disabled={loading || otp.length !== 6}
-              >
-                {loading ? "Verifying..." : "Verify OTP"}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full"
-                onClick={() => setShowOtpInput(false)}
-              >
-                Back
-              </Button>
-            </form>
           ) : (
-            <form onSubmit={sendOtp} className="space-y-4">
+            <form onSubmit={handleSignUp} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
                 <div className="relative">
@@ -246,10 +195,40 @@ const Auth = () => {
                   <Input
                     id="phone"
                     type="tel"
-                    placeholder="Enter your phone number"
+                    placeholder="+91 XXXXXXXXXX"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="pl-10"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="pl-10"
+                    required
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="pl-10"
+                    required
                   />
                 </div>
               </div>
@@ -258,7 +237,7 @@ const Auth = () => {
                 className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
                 disabled={loading}
               >
-                {loading ? "Sending OTP..." : "Send Email OTP"}
+                {loading ? "Creating Account..." : "Sign Up"}
               </Button>
             </form>
           )}
