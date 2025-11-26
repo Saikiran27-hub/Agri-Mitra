@@ -60,23 +60,33 @@ const CropRecommendation = () => {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("crop_recommendations")
-        .select("*")
-        .eq("state", state)
-        .eq("season", season)
-        .ilike("soil_type", `%${soilType}%`);
+      const { data, error } = await supabase.functions.invoke('recommend-crops', {
+        body: { state, season, soilType }
+      });
 
       if (error) throw error;
-      setRecommendations((data || []) as unknown as CropRecommendation[]);
-      
-      if (!data || data.length === 0) {
+
+      if (data?.recommendation) {
+        // Add a unique ID to the recommendation
+        const recommendationWithId = {
+          ...data.recommendation,
+          id: `${state}-${season}-${soilType}-${Date.now()}`
+        };
+        setRecommendations([recommendationWithId]);
+        
         toast({
-          title: "No recommendations found",
-          description: "Try different combinations",
+          title: "Recommendations generated",
+          description: "AI-powered crop recommendations are ready!",
+        });
+      } else {
+        toast({
+          title: "No recommendations generated",
+          description: "Please try again",
+          variant: "destructive",
         });
       }
     } catch (error: any) {
+      console.error('Error fetching recommendations:', error);
       toast({
         title: "Failed to fetch recommendations",
         description: error.message,

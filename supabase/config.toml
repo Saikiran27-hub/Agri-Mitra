@@ -2,3 +2,6 @@ project_id = "kyfwtyvxygpdnpwsypep"
 
 [functions.get-weather]
 verify_jwt = false
+
+[functions.recommend-crops]
+verify_jwt = false
