@@ -98,7 +98,8 @@ const CropRecommendation = () => {
   };
 
   const getDemandColor = (demand: string) => {
-    switch (demand.toLowerCase()) {
+    const demandStr = String(demand || "").toLowerCase();
+    switch (demandStr) {
       case "very high":
         return "bg-secondary text-secondary-foreground";
       case "high":
@@ -111,7 +112,8 @@ const CropRecommendation = () => {
   };
 
   const getWaterColor = (requirement: string) => {
-    switch (requirement.toLowerCase()) {
+    const requirementStr = String(requirement || "").toLowerCase();
+    switch (requirementStr) {
       case "very high":
         return "text-blue-600";
       case "high":
