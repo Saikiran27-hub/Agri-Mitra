@@ -167,10 +167,10 @@ const CropRecommendation = () => {
         {/* Input Section */}
         <div className="grid md:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium">State</label>
+            <label className="text-sm font-medium">{t("state")}</label>
             <Select value={state} onValueChange={setState}>
               <SelectTrigger>
-                <SelectValue placeholder="Select state" />
+                <SelectValue placeholder={t("selectState")} />
               </SelectTrigger>
               <SelectContent>
                 {indianStates.map((s) => (
@@ -183,10 +183,10 @@ const CropRecommendation = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Season</label>
+            <label className="text-sm font-medium">{t("season")}</label>
             <Select value={season} onValueChange={setSeason}>
               <SelectTrigger>
-                <SelectValue placeholder="Select season" />
+                <SelectValue placeholder={t("selectSeason")} />
               </SelectTrigger>
               <SelectContent>
                 {seasons.map((s) => (
@@ -199,10 +199,10 @@ const CropRecommendation = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Soil Type</label>
+            <label className="text-sm font-medium">{t("soilType")}</label>
             <Select value={soilType} onValueChange={setSoilType}>
               <SelectTrigger>
-                <SelectValue placeholder="Select soil type" />
+                <SelectValue placeholder={t("selectSoilType")} />
               </SelectTrigger>
               <SelectContent>
                 {soilTypes.map((soil) => (
@@ -217,7 +217,7 @@ const CropRecommendation = () => {
 
         <Button onClick={getRecommendations} disabled={loading} className="w-full">
           <TrendingUp className="w-4 h-4 mr-2" />
-          {loading ? "Loading..." : "Get Recommendations"}
+          {loading ? t("loading") : t("getRecommendations")}
         </Button>
 
         {/* Results */}
@@ -233,12 +233,12 @@ const CropRecommendation = () => {
                     <h3 className="font-bold text-lg mb-1">
                       {rec.state} - {rec.season.charAt(0).toUpperCase() + rec.season.slice(1)} Season
                     </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Soil: {rec.soil_type}
-                    </p>
-                  </div>
-                  <Badge className={getDemandColor(rec.market_demand)}>
-                    {rec.market_demand} Demand
+                      <p className="text-sm text-muted-foreground">
+                        {t("soil")}: {rec.soil_type}
+                      </p>
+                    </div>
+                    <Badge className={getDemandColor(rec.market_demand)}>
+                      {rec.market_demand} {t("demand")}
                   </Badge>
                 </div>
 
@@ -246,7 +246,7 @@ const CropRecommendation = () => {
                 {rec.recommended_crops.priority && rec.recommended_crops.priority.length > 0 && (
                   <div className="space-y-2">
                     <h4 className="text-sm font-semibold text-primary">
-                      🌟 Priority Crops (Best Returns)
+                      🌟 {t("priorityCrops")}
                     </h4>
                     <div className="flex flex-wrap gap-2">
                       {rec.recommended_crops.priority.map((crop, idx) => (
@@ -264,7 +264,7 @@ const CropRecommendation = () => {
                 {/* All Recommended Crops */}
                 {rec.recommended_crops.crops && rec.recommended_crops.crops.length > 0 && (
                   <div className="space-y-2">
-                    <h4 className="text-sm font-semibold">Other Suitable Crops</h4>
+                    <h4 className="text-sm font-semibold">{t("otherSuitableCrops")}</h4>
                     <div className="flex flex-wrap gap-2">
                       {rec.recommended_crops.crops
                         .filter((crop) => !rec.recommended_crops.priority?.includes(crop))
@@ -282,7 +282,7 @@ const CropRecommendation = () => {
                   <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50">
                     <TrendingUp className="w-5 h-5 text-secondary" />
                     <div>
-                      <p className="text-xs text-muted-foreground">Expected Yield</p>
+                      <p className="text-xs text-muted-foreground">{t("expectedYield")}</p>
                       <p className="font-semibold text-sm">{rec.expected_yield_per_acre}</p>
                     </div>
                   </div>
@@ -290,7 +290,7 @@ const CropRecommendation = () => {
                   <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50">
                     <Droplets className={`w-5 h-5 ${getWaterColor(rec.water_requirement)}`} />
                     <div>
-                      <p className="text-xs text-muted-foreground">Water Need</p>
+                      <p className="text-xs text-muted-foreground">{t("waterNeed")}</p>
                       <p className="font-semibold text-sm">{rec.water_requirement}</p>
                     </div>
                   </div>
@@ -298,7 +298,7 @@ const CropRecommendation = () => {
                   <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50">
                     <DollarSign className="w-5 h-5 text-primary" />
                     <div>
-                      <p className="text-xs text-muted-foreground">Market Demand</p>
+                      <p className="text-xs text-muted-foreground">{t("marketDemand")}</p>
                       <p className="font-semibold text-sm">{rec.market_demand}</p>
                     </div>
                   </div>

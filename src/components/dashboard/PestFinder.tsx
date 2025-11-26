@@ -38,7 +38,7 @@ interface AIAnalysis {
 }
 
 const PestFinder = () => {
-  const { language } = useLanguage();
+  const { t } = useLanguage();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPest, setSelectedPest] = useState<Pest | null>(null);
@@ -119,7 +119,7 @@ const PestFinder = () => {
 
         try {
           const { data, error } = await supabase.functions.invoke('analyze-crop-disease', {
-            body: { imageBase64: base64Image, language }
+            body: { imageBase64: base64Image, language: "en" }
           });
 
           if (error) throw error;
@@ -190,17 +190,17 @@ const PestFinder = () => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Bug className="w-5 h-5 text-destructive" />
-          Pest & Disease Finder
+          {t("pestFinder")}
         </CardTitle>
         <CardDescription>
-          Identify pests and get treatment recommendations
+          {t("aiCropSuggestions")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Search Section */}
         <div className="flex gap-2">
           <Input
-            placeholder="Search by crop or pest name..."
+            placeholder={t("searchPests")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyPress={(e) => e.key === "Enter" && searchPests()}
@@ -208,7 +208,7 @@ const PestFinder = () => {
           />
           <Button onClick={searchPests} disabled={loading}>
             <Search className="w-4 h-4 mr-2" />
-            Search
+            {t("searchButton")}
           </Button>
         </div>
 
@@ -217,7 +217,7 @@ const PestFinder = () => {
           <CardHeader className="pb-4">
             <CardTitle className="text-base flex items-center gap-2">
               <Camera className="h-5 w-5 text-primary" />
-              AI-Powered Disease Detection
+              {t("uploadImage")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -230,12 +230,12 @@ const PestFinder = () => {
               {analyzingImage ? (
                 <>
                   <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                  Analyzing Image...
+                  {t("analyzing")}
                 </>
               ) : (
                 <>
                   <Upload className="h-5 w-5 mr-2" />
-                  Upload Photo
+                  {t("uploadImage")}
                 </>
               )}
             </Button>
@@ -266,7 +266,7 @@ const PestFinder = () => {
                 <div className="space-y-3">
                   <div className="flex flex-col gap-2">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-muted-foreground">Crop:</span>
+                      <span className="text-sm font-medium text-muted-foreground">{t("crop")}:</span>
                       <h3 className="text-lg font-semibold text-foreground">{aiAnalysis.cropName}</h3>
                       {aiAnalysis.cropScientificName && (
                         <span className="text-sm italic text-muted-foreground">({aiAnalysis.cropScientificName})</span>
@@ -301,34 +301,34 @@ const PestFinder = () => {
                     className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
                   >
                     <Leaf className="h-4 w-4 mr-1.5" />
-                    Symptoms
+                    {t("symptoms")}
                   </TabsTrigger>
                   <TabsTrigger 
                     value="chemical" 
                     className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
                   >
                     <Droplets className="h-4 w-4 mr-1.5" />
-                    Chemical
+                    {t("chemical")}
                   </TabsTrigger>
                   <TabsTrigger 
                     value="organic" 
                     className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
                   >
                     <Leaf className="h-4 w-4 mr-1.5" />
-                    Organic
+                    {t("organic")}
                   </TabsTrigger>
                   <TabsTrigger 
                     value="prevention" 
                     className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
                   >
                     <AlertTriangle className="h-4 w-4 mr-1.5" />
-                    Prevention
+                    {t("prevention")}
                   </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="symptoms" className="mt-6">
                   <div className="p-6 bg-muted/30 rounded-xl space-y-3">
-                    <h4 className="text-base font-semibold text-foreground mb-3">Identified Symptoms</h4>
+                    <h4 className="text-base font-semibold text-foreground mb-3">{t("symptoms")}</h4>
                     <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
                       {aiAnalysis.symptoms}
                     </p>
@@ -339,7 +339,7 @@ const PestFinder = () => {
                   <div className="p-6 bg-primary/5 rounded-xl border border-primary/10 space-y-3">
                     <h4 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
                       <Droplets className="h-5 w-5 text-primary" />
-                      Chemical Treatment
+                      {t("chemical")}
                     </h4>
                     <div className="space-y-3">
                       {aiAnalysis.chemicalTreatment.split(/\d+\.|•|-/).filter(item => item.trim()).map((item, idx) => (
@@ -361,7 +361,7 @@ const PestFinder = () => {
                   <div className="p-6 bg-secondary/5 rounded-xl border border-secondary/10 space-y-3">
                     <h4 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
                       <Leaf className="h-5 w-5 text-secondary" />
-                      Organic Treatment
+                      {t("organic")}
                     </h4>
                     <div className="space-y-3">
                       {aiAnalysis.organicTreatment.split(/\d+\.|•|-/).filter(item => item.trim()).map((item, idx) => (
@@ -388,7 +388,7 @@ const PestFinder = () => {
                   <div className="p-6 bg-accent/5 rounded-xl border border-accent/10 space-y-3">
                     <h4 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
                       <AlertTriangle className="h-5 w-5 text-accent" />
-                      Prevention Tips
+                      {t("prevention")}
                     </h4>
                     <div className="space-y-3">
                       {aiAnalysis.prevention.split(/\d+\.|•|-/).filter(item => item.trim()).map((item, idx) => (
@@ -415,7 +415,7 @@ const PestFinder = () => {
                   setUploadedImage(null);
                 }}
               >
-                Analyze Another Image
+                {t("analyzeImage")}
               </Button>
             </CardContent>
           </Card>
