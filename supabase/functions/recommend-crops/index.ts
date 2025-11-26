@@ -36,30 +36,30 @@ State: ${state}
 Season: ${season}
 Soil Type: ${soilType}
 
-Provide recommendations in the following JSON format (respond ONLY with valid JSON, no markdown):
+You MUST respond with ONLY valid JSON in this EXACT format (no markdown, no explanations):
 {
   "state": "${state}",
   "season": "${season}",
   "soil_type": "${soilType}",
   "recommended_crops": {
-    "priority": ["crop1", "crop2", "crop3"],
-    "crops": ["crop1", "crop2", "crop3", "crop4", "crop5", "crop6"]
+    "priority": ["Rice", "Wheat", "Cotton"],
+    "crops": ["Rice", "Wheat", "Cotton", "Maize", "Groundnut", "Soybean"]
   },
-  "expected_yield_per_acre": "X-Y quintals",
-  "water_requirement": "Low/Medium/High/Very High",
-  "market_demand": "Low/Medium/High/Very High"
+  "expected_yield_per_acre": "15-20 quintals",
+  "water_requirement": "Medium",
+  "market_demand": "High"
 }
 
-Guidelines:
-- Priority crops should be the top 2-3 most profitable and suitable crops
-- Include 6-8 total crop recommendations suitable for the given conditions
-- Consider the state's climate, the season, and soil type
-- Be specific to Indian agriculture and real crop varieties grown in ${state}
-- Expected yield should be realistic for ${state} region
-- Water requirement should match the crop's actual needs
-- Market demand should reflect current Indian agricultural markets
+CRITICAL RULES:
+- "priority" MUST be an array of 2-3 crop names (strings)
+- "crops" MUST be an array of 6-8 crop names (strings)
+- Priority crops MUST also be included in the crops array
+- Use proper crop names suitable for ${state}, ${season} season, and ${soilType} soil
+- water_requirement must be one of: "Low", "Medium", "High", "Very High"
+- market_demand must be one of: "Low", "Medium", "High", "Very High"
+- expected_yield_per_acre should be a realistic range like "15-20 quintals"
 
-Remember: Respond with ONLY the JSON object, no explanations or markdown formatting.`;
+Remember: Return ONLY the JSON object. NO markdown code blocks. NO explanations.`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
