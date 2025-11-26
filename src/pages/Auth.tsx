@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Sprout, Mail, Lock, User, Phone } from "lucide-react";
 
 
 const Auth = () => {
+  const { t } = useLanguage();
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -25,8 +27,8 @@ const Auth = () => {
     
     if (password !== confirmPassword) {
       toast({
-        title: "Error",
-        description: "Passwords do not match",
+        title: t("error"),
+        description: t("passwordsDontMatch"),
         variant: "destructive",
       });
       return;
@@ -34,8 +36,8 @@ const Auth = () => {
 
     if (password.length < 6) {
       toast({
-        title: "Error",
-        description: "Password must be at least 6 characters",
+        title: t("error"),
+        description: t("passwordTooShort"),
         variant: "destructive",
       });
       return;
@@ -58,13 +60,13 @@ const Auth = () => {
       if (error) throw error;
 
       toast({
-        title: "Account created!",
-        description: "Welcome to AgriMitra.",
+        title: t("accountCreated"),
+        description: t("welcomeToAgriMitra"),
       });
       navigate("/dashboard");
     } catch (error: any) {
       toast({
-        title: "Error",
+        title: t("error"),
         description: error.message,
         variant: "destructive",
       });
@@ -86,13 +88,13 @@ const Auth = () => {
       if (error) throw error;
 
       toast({
-        title: "Welcome back!",
-        description: "Login successful.",
+        title: t("welcomeBack"),
+        description: t("loginSuccessful"),
       });
       navigate("/dashboard");
     } catch (error: any) {
       toast({
-        title: "Error",
+        title: t("error"),
         description: error.message,
         variant: "destructive",
       });
@@ -112,20 +114,20 @@ const Auth = () => {
             AgriMitra
           </CardTitle>
           <CardDescription className="text-base">
-            {isLogin ? "Welcome back, farmer!" : "Join AgriMitra family"}
+            {isLogin ? t("welcomeFarmer") : t("joinAgriMitra")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {isLogin ? (
             <form onSubmit={handleAuth} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("email")}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="Enter your email"
+                    placeholder={t("enterEmail")}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10"
@@ -134,13 +136,13 @@ const Auth = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("password")}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="password"
                     type="password"
-                    placeholder="Enter your password"
+                    placeholder={t("enterPassword")}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="pl-10"
@@ -153,19 +155,19 @@ const Auth = () => {
                 className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
                 disabled={loading}
               >
-                {loading ? "Please wait..." : "Login"}
+                {loading ? t("loading") : t("signInButton")}
               </Button>
             </form>
           ) : (
             <form onSubmit={handleSignUp} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="fullName">Full Name</Label>
+                <Label htmlFor="fullName">{t("fullName")}</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="fullName"
                     type="text"
-                    placeholder="Enter your full name"
+                    placeholder={t("enterFullName")}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="pl-10"
@@ -174,13 +176,13 @@ const Auth = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("email")}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="Enter your email"
+                    placeholder={t("enterEmail")}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10"
@@ -189,13 +191,13 @@ const Auth = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number (Optional)</Label>
+                <Label htmlFor="phone">{t("phoneNumber")} (Optional)</Label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="phone"
                     type="tel"
-                    placeholder="+91 XXXXXXXXXX"
+                    placeholder={t("enterPhone")}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="pl-10"
@@ -203,13 +205,13 @@ const Auth = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("password")}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="password"
                     type="password"
-                    placeholder="Create a password"
+                    placeholder={t("enterPassword")}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="pl-10"
@@ -218,13 +220,13 @@ const Auth = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Label htmlFor="confirmPassword">{t("confirmPassword")}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="confirmPassword"
                     type="password"
-                    placeholder="Confirm your password"
+                    placeholder={t("confirmPassword")}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="pl-10"
@@ -237,7 +239,7 @@ const Auth = () => {
                 className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
                 disabled={loading}
               >
-                {loading ? "Creating Account..." : "Sign Up"}
+                {loading ? t("loading") : t("signUpButton")}
               </Button>
             </form>
           )}
@@ -248,8 +250,8 @@ const Auth = () => {
               className="text-sm text-primary hover:underline font-medium"
             >
               {isLogin
-                ? "Don't have an account? Sign up"
-                : "Already have an account? Login"}
+                ? t("dontHaveAccount")
+                : t("alreadyHaveAccount")}
             </button>
           </div>
         </CardContent>
