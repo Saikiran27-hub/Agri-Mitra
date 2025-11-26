@@ -67,12 +67,39 @@ const CropRecommendation = () => {
       if (error) throw error;
 
       if (data?.recommendation) {
-        // Add a unique ID to the recommendation
-        const recommendationWithId = {
-          ...data.recommendation,
-          id: `${state}-${season}-${soilType}-${Date.now()}`
-        };
-        setRecommendations([recommendationWithId]);
+        console.log('Raw recommendation:', data.recommendation);
+        
+        // Normalize the recommendation data structure
+        const rec = data.recommendation;
+        
+        // Handle cases where recommended_crops might be in different formats
+        let normalizedRec = { ...rec };
+        
+        if (rec.recommended_crops && typeof rec.recommended_crops === 'object') {
+          // Check if it's already in the correct format
+          if (Array.isArray(rec.recommended_crops.priority) && Array.isArray(rec.recommended_crops.crops)) {
+            normalizedRec.recommended_crops = rec.recommended_crops;
+          } else {
+            // Convert object format to array format
+            const cropNames = Object.keys(rec.recommended_crops);
+            normalizedRec.recommended_crops = {
+              priority: cropNames.slice(0, 3),
+              crops: cropNames
+            };
+          }
+        } else {
+          // Fallback to empty arrays
+          normalizedRec.recommended_crops = {
+            priority: [],
+            crops: []
+          };
+        }
+        
+        // Add unique ID
+        normalizedRec.id = `${state}-${season}-${soilType}-${Date.now()}`;
+        
+        console.log('Normalized recommendation:', normalizedRec);
+        setRecommendations([normalizedRec]);
         
         toast({
           title: "Recommendations generated",
@@ -216,35 +243,39 @@ const CropRecommendation = () => {
                 </div>
 
                 {/* Priority Crops */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-primary">
-                    🌟 Priority Crops (Best Returns)
-                  </h4>
-                  <div className="flex flex-wrap gap-2">
-                    {rec.recommended_crops.priority.map((crop) => (
-                      <Badge
-                        key={crop}
-                        className="bg-gradient-to-r from-primary to-secondary text-primary-foreground"
-                      >
-                        {crop}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                {/* All Recommended Crops */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold">Other Suitable Crops</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {rec.recommended_crops.crops
-                      .filter((crop) => !rec.recommended_crops.priority.includes(crop))
-                      .map((crop) => (
-                        <Badge key={crop} variant="outline">
+                {rec.recommended_crops.priority && rec.recommended_crops.priority.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-semibold text-primary">
+                      🌟 Priority Crops (Best Returns)
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {rec.recommended_crops.priority.map((crop, idx) => (
+                        <Badge
+                          key={`${crop}-${idx}`}
+                          className="bg-gradient-to-r from-primary to-secondary text-primary-foreground"
+                        >
                           {crop}
                         </Badge>
                       ))}
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {/* All Recommended Crops */}
+                {rec.recommended_crops.crops && rec.recommended_crops.crops.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-semibold">Other Suitable Crops</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {rec.recommended_crops.crops
+                        .filter((crop) => !rec.recommended_crops.priority?.includes(crop))
+                        .map((crop, idx) => (
+                          <Badge key={`${crop}-${idx}`} variant="outline">
+                            {crop}
+                          </Badge>
+                        ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Details Grid */}
                 <div className="grid md:grid-cols-3 gap-4 pt-4 border-t">
