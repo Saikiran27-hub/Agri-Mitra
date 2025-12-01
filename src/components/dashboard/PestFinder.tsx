@@ -263,25 +263,38 @@ const PestFinder = () => {
           <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
             <CardHeader className="pb-6">
               <div className="flex flex-col gap-4">
-                <div className="space-y-3">
-                  <div className="flex flex-col gap-2">
+                <div className="space-y-4 p-5 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-xl border border-primary/10">
+                  <div className="flex flex-col gap-3">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-muted-foreground">{t("crop")}:</span>
-                      <h3 className="text-lg font-semibold text-foreground">{aiAnalysis.cropName}</h3>
+                      <span className="text-sm font-semibold text-primary uppercase tracking-wide">{t("cropName")}:</span>
+                      <h3 className="text-xl font-bold text-foreground">{aiAnalysis.cropName}</h3>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-sm font-semibold text-primary uppercase tracking-wide">{t("cropScientificName")}:</span>
                       {aiAnalysis.cropScientificName && (
-                        <span className="text-sm italic text-muted-foreground">({aiAnalysis.cropScientificName})</span>
+                        <span className="text-base italic text-muted-foreground font-medium">{aiAnalysis.cropScientificName}</span>
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <CardTitle className="text-2xl font-bold text-foreground leading-tight">
-                      {aiAnalysis.name || 'Analysis Result'}
-                    </CardTitle>
-                    {aiAnalysis.pestScientificName && (
-                      <p className="text-base italic text-muted-foreground">
-                        {aiAnalysis.pestScientificName}
-                      </p>
-                    )}
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-sm font-semibold text-destructive uppercase tracking-wide">{t("diseasePestName")}:</span>
+                      <CardTitle className="text-xl font-bold text-foreground leading-tight">
+                        {aiAnalysis.name || t("analysisResult")}
+                      </CardTitle>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-sm font-semibold text-destructive uppercase tracking-wide">{t("pestScientificName")}:</span>
+                      {aiAnalysis.pestScientificName && (
+                        <p className="text-base italic text-muted-foreground font-medium">
+                          {aiAnalysis.pestScientificName}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <Badge 
@@ -295,34 +308,34 @@ const PestFinder = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               <Tabs defaultValue="symptoms" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 h-auto p-1.5 bg-muted rounded-lg">
+                <TabsList className="grid w-full grid-cols-4 gap-3 h-auto p-2 bg-muted/50 rounded-xl">
                   <TabsTrigger 
                     value="symptoms" 
-                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-primary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <Leaf className="h-4 w-4 mr-1.5" />
-                    {t("symptoms")}
+                    <Leaf className="h-5 w-5" />
+                    <span>{t("symptoms")}</span>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="chemical" 
-                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-primary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <Droplets className="h-4 w-4 mr-1.5" />
-                    {t("chemical")}
+                    <Droplets className="h-5 w-5" />
+                    <span>{t("chemical")}</span>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="organic" 
-                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-secondary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <Leaf className="h-4 w-4 mr-1.5" />
-                    {t("organic")}
+                    <Leaf className="h-5 w-5" />
+                    <span>{t("organic")}</span>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="prevention" 
-                    className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
+                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-accent data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <AlertTriangle className="h-4 w-4 mr-1.5" />
-                    {t("prevention")}
+                    <AlertTriangle className="h-5 w-5" />
+                    <span>{t("prevention")}</span>
                   </TabsTrigger>
                 </TabsList>
 
@@ -378,7 +391,7 @@ const PestFinder = () => {
                     </div>
                     <div className="mt-4 p-3 bg-secondary/10 rounded-lg">
                       <p className="text-xs text-muted-foreground">
-                        💡 Organic solutions are safer for beneficial insects and the environment
+                        💡 {t("organicSaferNote")}
                       </p>
                     </div>
                   </div>
@@ -415,7 +428,7 @@ const PestFinder = () => {
                   setUploadedImage(null);
                 }}
               >
-                {t("analyzeImage")}
+                {t("analyzeNewImage")}
               </Button>
             </CardContent>
           </Card>
@@ -425,7 +438,7 @@ const PestFinder = () => {
         {pests.length > 0 && !aiAnalysis && (
           <div className="space-y-3">
             <h3 className="font-semibold text-sm text-muted-foreground">
-              Search Results ({pests.length})
+              {t("searchResults")} ({pests.length})
             </h3>
             <div className="grid gap-3">
               {pests.map((pest) => (
@@ -444,7 +457,7 @@ const PestFinder = () => {
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground mb-2">
-                    Affects: {pest.affected_crops.join(", ")}
+                    {t("affects")}: {pest.affected_crops.join(", ")}
                   </p>
                 </div>
               ))}
