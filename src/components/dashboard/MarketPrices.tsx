@@ -38,21 +38,37 @@ const MarketPrices = () => {
 
   useEffect(() => {
     const fetchPrices = async () => {
-      let query = supabase
-        .from("market_prices")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (selectedState !== "all") {
-        query = query.ilike("location", `%${selectedState}%`);
+      try {
+        console.log('Fetching live market prices...');
+        const { data, error } = await supabase.functions.invoke('fetch-market-prices');
+        
+        if (error) {
+          console.error('Error fetching market prices:', error);
+          // Fallback to database if API fails
+          const { data: dbData } = await supabase
+            .from("market_prices")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(8);
+          if (dbData) setPrices(dbData);
+        } else if (data?.success && data?.prices) {
+          console.log(`Received ${data.prices.length} live prices`);
+          let filteredPrices = data.prices;
+          
+          // Filter by state if selected
+          if (selectedState !== "all") {
+            filteredPrices = filteredPrices.filter((price: MarketPrice) => 
+              price.location.toLowerCase().includes(selectedState.toLowerCase())
+            );
+          }
+          
+          setPrices(filteredPrices.slice(0, 8));
+        }
+      } catch (err) {
+        console.error('Exception fetching prices:', err);
+      } finally {
+        setLoading(false);
       }
-
-      const { data, error } = await query.limit(8);
-
-      if (!error && data) {
-        setPrices(data);
-      }
-      setLoading(false);
     };
 
     fetchPrices();
