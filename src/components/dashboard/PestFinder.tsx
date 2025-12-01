@@ -280,7 +280,7 @@ const PestFinder = () => {
                   </div>
                   <div className="flex flex-col gap-3">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-destructive uppercase tracking-wide">{t("diseasePestName")}:</span>
+                      <span className="text-sm font-semibold text-destructive uppercase tracking-wide">{t("diseaseName")}:</span>
                       <CardTitle className="text-xl font-bold text-foreground leading-tight">
                         {aiAnalysis.name || t("analysisResult")}
                       </CardTitle>
@@ -288,7 +288,7 @@ const PestFinder = () => {
                   </div>
                   <div className="flex flex-col gap-3">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-destructive uppercase tracking-wide">{t("pestScientificName")}:</span>
+                      <span className="text-sm font-semibold text-destructive uppercase tracking-wide">{t("pestName")}:</span>
                       {aiAnalysis.pestScientificName && (
                         <p className="text-base italic text-muted-foreground font-medium">
                           {aiAnalysis.pestScientificName}
