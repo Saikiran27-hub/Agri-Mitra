@@ -53,8 +53,8 @@ const PestFinder = () => {
   const searchPests = async () => {
     if (!searchTerm.trim()) {
       toast({
-        title: "Enter search term",
-        description: "Please enter a crop or pest name to search",
+        title: t("enterSearchTerm") || "Enter search term",
+        description: t("enterCropPestName") || "Please enter a crop or pest name to search",
         variant: "destructive",
       });
       return;
@@ -72,13 +72,14 @@ const PestFinder = () => {
       
       if (!data || data.length === 0) {
         toast({
-          title: "No results found",
-          description: "Try searching with different keywords",
+          title: t("noResultsFound") || "No results found",
+          description: t("tryDifferentKeywords") || "Try searching with different keywords",
         });
       }
     } catch (error: any) {
+      console.error("Search error:", error);
       toast({
-        title: "Search failed",
+        title: t("searchFailed") || "Search failed",
         description: error.message,
         variant: "destructive",
       });
@@ -438,9 +439,33 @@ const PestFinder = () => {
                       <Bug className="w-5 h-5 text-primary" />
                       {t("lifecycle")}
                     </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                      {aiAnalysis.lifecycle}
-                    </p>
+                    <div className="text-sm text-foreground leading-relaxed space-y-3">
+                      {aiAnalysis.lifecycle.split('\n').map((line, idx) => {
+                        // Check if line contains stage keywords
+                        const isStageHeading = /\*\*([^*]+stage[^*]*)\*\*/i.test(line) || 
+                                              /^(egg stage|larval stage|pupal stage|adult stage|nymph stage)/i.test(line);
+                        
+                        if (isStageHeading) {
+                          // Extract text between ** markers or use the whole line
+                          const headingText = line.replace(/\*\*/g, '').trim();
+                          return (
+                            <h4 key={idx} className="text-base font-bold text-primary mt-4 mb-2">
+                              {headingText}
+                            </h4>
+                          );
+                        }
+                        
+                        // Regular text
+                        if (line.trim()) {
+                          return (
+                            <p key={idx} className="text-muted-foreground">
+                              {line.replace(/\*\*/g, '')}
+                            </p>
+                          );
+                        }
+                        return null;
+                      })}
+                    </div>
                   </div>
                 )}
               </CardContent>
