@@ -33,6 +33,7 @@ interface AIAnalysis {
   chemicalTreatment: string;
   organicTreatment: string;
   prevention: string;
+  lifecycle?: string;
   urgency: string;
   fullAnalysis: string;
 }
@@ -47,6 +48,7 @@ const PestFinder = () => {
   const [aiAnalysis, setAiAnalysis] = useState<AIAnalysis | null>(null);
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [pestImageUrl, setPestImageUrl] = useState<string>('');
 
   const searchPests = async () => {
     if (!searchTerm.trim()) {
@@ -126,6 +128,7 @@ const PestFinder = () => {
 
           if (data.success) {
             setAiAnalysis(data.analysis);
+            setPestImageUrl(data.pestImageUrl || '');
             toast({
               title: "Analysis complete",
               description: "Image analyzed successfully",
@@ -263,6 +266,15 @@ const PestFinder = () => {
           <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
             <CardHeader className="pb-6">
               <div className="flex flex-col gap-4">
+                {pestImageUrl && (
+                  <div className="mb-4">
+                    <img 
+                      src={pestImageUrl} 
+                      alt={aiAnalysis.name || 'Pest/Disease'} 
+                      className="w-full max-w-md rounded-lg shadow-md border border-border mx-auto"
+                    />
+                  </div>
+                )}
                 <div className="space-y-4 p-5 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-xl border border-primary/10">
                   <div className="flex flex-col gap-3">
                     <div className="flex items-baseline gap-2 flex-wrap">
@@ -417,173 +429,35 @@ const PestFinder = () => {
                       ))}
                     </div>
                   </div>
-                </TabsContent>
-              </Tabs>
+                  </TabsContent>
+                </Tabs>
+
+                {aiAnalysis.lifecycle && (
+                  <div className="mt-6 p-6 bg-muted/50 rounded-xl border border-border">
+                    <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                      <Bug className="w-5 h-5 text-primary" />
+                      {t("lifecycle")}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                      {aiAnalysis.lifecycle}
+                    </p>
+                  </div>
+                )}
+              </CardContent>
 
               <Button 
                 variant="outline" 
-                className="w-full mt-6 h-12 text-base"
+                className="w-full mt-6 h-12 text-base mx-6 mb-6"
                 onClick={() => {
                   setAiAnalysis(null);
                   setUploadedImage(null);
+                  setPestImageUrl('');
                 }}
               >
                 {t("analyzeNewImage")}
               </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Search Results */}
-        {pests.length > 0 && !aiAnalysis && (
-          <div className="space-y-3">
-            <h3 className="font-semibold text-sm text-muted-foreground">
-              {t("searchResults")} ({pests.length})
-            </h3>
-            <div className="grid gap-3">
-              {pests.map((pest) => (
-                <div
-                  key={pest.id}
-                  onClick={() => setSelectedPest(pest)}
-                  className="p-4 rounded-lg border bg-card hover:bg-accent/5 cursor-pointer transition-colors"
-                >
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      {getPestTypeIcon(pest.pest_type)}
-                      <h4 className="font-semibold">{pest.pest_name}</h4>
-                    </div>
-                    <Badge className={getPestTypeColor(pest.pest_type)}>
-                      {pest.pest_type}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    {t("affects")}: {pest.affected_crops.join(", ")}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Database Pest Details */}
-        {selectedPest && !aiAnalysis && (
-          <div className="space-y-4 p-6 rounded-lg bg-gradient-to-br from-destructive/5 to-destructive/10 border border-destructive/20">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="text-xl font-bold mb-1">{selectedPest.pest_name}</h3>
-                <Badge className={getPestTypeColor(selectedPest.pest_type)}>
-                  {selectedPest.pest_type}
-                </Badge>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedPest(null)}>
-                ×
-              </Button>
-            </div>
-
-            <Tabs defaultValue="symptoms" className="w-full">
-              <TabsList className="grid w-full grid-cols-4 h-auto p-1.5 bg-muted rounded-lg">
-                <TabsTrigger 
-                  value="symptoms"
-                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
-                >
-                  Symptoms
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="treatment"
-                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
-                >
-                  Chemical
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="organic"
-                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
-                >
-                  Organic
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="prevention"
-                  className="text-sm py-3 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground transition-all"
-                >
-                  Prevention
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="symptoms" className="space-y-3">
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Symptoms to Look For</AlertTitle>
-                  <AlertDescription className="text-sm">
-                    {selectedPest.symptoms}
-                  </AlertDescription>
-                </Alert>
-                <div className="p-3 bg-background/50 rounded-lg">
-                  <p className="text-xs font-semibold mb-1 text-muted-foreground">
-                    Commonly affects:
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedPest.affected_crops.map((crop) => (
-                      <Badge key={crop} variant="outline" className="text-xs">
-                        {crop}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="treatment" className="space-y-3">
-                <div className="p-4 bg-background rounded-lg space-y-3">
-                  <h4 className="font-semibold flex items-center gap-2">
-                    <Droplets className="w-4 h-4 text-primary" />
-                    Chemical Treatment
-                  </h4>
-                  <div className="space-y-2">
-                    {selectedPest.recommended_pesticides.chemical.map((pesticide, idx) => (
-                      <div key={idx} className="flex items-center gap-2 p-2 bg-muted/50 rounded">
-                        <span className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold">
-                          {idx + 1}
-                        </span>
-                        <span className="text-sm">{pesticide}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="p-3 bg-secondary/10 rounded-lg border border-secondary/20">
-                    <p className="text-xs font-semibold text-secondary mb-1">
-                      Recommended Dosage:
-                    </p>
-                    <p className="text-sm">{selectedPest.recommended_pesticides.dosage}</p>
-                  </div>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="organic" className="space-y-3">
-                <Alert className="border-secondary/50 bg-secondary/5">
-                  <Leaf className="h-4 w-4 text-secondary" />
-                  <AlertTitle className="text-secondary">Organic Alternatives</AlertTitle>
-                  <AlertDescription className="text-sm">
-                    {selectedPest.organic_alternatives}
-                  </AlertDescription>
-                </Alert>
-                <div className="p-3 bg-secondary/5 rounded-lg border border-secondary/20">
-                  <p className="text-xs text-muted-foreground">
-                    💡 Organic solutions are safer for beneficial insects and the environment
-                  </p>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="prevention" className="space-y-3">
-                <div className="p-4 bg-background rounded-lg">
-                  <h4 className="font-semibold mb-3 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-accent" />
-                    Prevention Tips
-                  </h4>
-                  <p className="text-sm text-foreground/80 leading-relaxed">
-                    {selectedPest.prevention_tips}
-                  </p>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
-        )}
+            </Card>
+          )}
       </CardContent>
     </Card>
   );

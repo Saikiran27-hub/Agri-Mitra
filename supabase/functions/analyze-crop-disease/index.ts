@@ -57,9 +57,11 @@ Provide your analysis in ${targetLanguage} language using EXACTLY this format (i
 
 **Prevention**: [Give 3-4 specific preventive measures for future. For example: "1. Crop rotation, 2. Remove infected plant debris, 3. Maintain proper spacing"]
 
+**Life Cycle**: [Provide detailed lifecycle information: For pests, describe egg, larva, pupa, and adult stages with timeframes (e.g., "Egg stage: 3-5 days, Larval stage: 15-20 days..."). For diseases, describe infection process, incubation period, and spread patterns. Include environmental conditions favoring development.]
+
 **Urgency**: [State either "Critical", "Moderate", or "Low"]
 
-IMPORTANT: Make sure each section has detailed, actionable information. If the crop appears healthy, still provide general care recommendations in each section.`;
+IMPORTANT: Make sure each section has detailed, actionable information. Include comprehensive lifecycle details with specific timeframes. If the crop appears healthy, still provide general care recommendations in each section.`;
 
     const response = await fetch(
       'https://ai.gateway.lovable.dev/v1/chat/completions',
@@ -85,7 +87,7 @@ IMPORTANT: Make sure each section has detailed, actionable information. If the c
               ]
             }
           ],
-          max_tokens: 2048,
+          max_tokens: 3000,
         })
       }
     );
@@ -141,14 +143,55 @@ IMPORTANT: Make sure each section has detailed, actionable information. If the c
                         'No organic treatment recommendations available. Try neem oil spray or biological controls.',
       prevention: parseSection(analysisText, 'Prevention') || 
                   'Maintain good crop hygiene, ensure proper spacing, and monitor regularly.',
+      lifecycle: parseSection(analysisText, 'Life Cycle') || '',
       urgency: parseSection(analysisText, 'Urgency') || 'Moderate',
       fullAnalysis: analysisText
     };
 
-    console.log('Parsed disease info:', diseaseInfo);
+    console.log('Parsed disease info, generating pest/disease image...');
+
+    // Generate an image of the pest/disease using Lovable AI
+    let pestImageUrl = '';
+    try {
+      const imagePrompt = `Generate a high-quality, detailed scientific illustration of ${diseaseInfo.name} (${diseaseInfo.pestScientificName || ''}). 
+Show clear identifying features. Style: scientific botanical/entomological illustration with labels and clarity. 
+${diseaseInfo.name.toLowerCase().includes('borer') || diseaseInfo.name.toLowerCase().includes('pest') ? 'Show the insect or pest clearly with anatomical details, eggs, larva, and adult stages.' : 'Show the disease symptoms on plant tissue clearly with affected areas highlighted.'}`;
+
+      const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${lovableApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash-image-preview',
+          messages: [
+            {
+              role: 'user',
+              content: imagePrompt
+            }
+          ],
+          modalities: ['image', 'text']
+        }),
+      });
+
+      if (imageResponse.ok) {
+        const imageData = await imageResponse.json();
+        pestImageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url || '';
+        console.log('Generated pest/disease image successfully');
+      } else {
+        console.error('Failed to generate image:', await imageResponse.text());
+      }
+    } catch (imageError) {
+      console.error('Error generating pest image:', imageError);
+    }
 
     return new Response(
-      JSON.stringify({ success: true, analysis: diseaseInfo }),
+      JSON.stringify({ 
+        success: true, 
+        analysis: diseaseInfo,
+        pestImageUrl 
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

@@ -6,65 +6,90 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const API_KEY = Deno.env.get('MARKET_PRICES_API_KEY');
+    console.log('Fetching live market prices from Agmarknet API...');
     
-    if (!API_KEY) {
-      console.error('MARKET_PRICES_API_KEY not found');
-      return new Response(
-        JSON.stringify({ error: 'API key not configured' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-      );
+    const apiKey = Deno.env.get('MARKET_PRICES_API_KEY');
+    if (!apiKey) {
+      throw new Error('MARKET_PRICES_API_KEY not configured');
     }
 
-    console.log('Fetching market prices from API...');
+    // Fetch from data.gov.in Agmarknet API for real-time mandi prices across India
+    // This API provides daily market prices from all mandis across Indian states
+    const response = await fetch(
+      `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${apiKey}&format=json&limit=100&offset=0`,
+      {
+        headers: {
+          'Accept': 'application/json',
+        },
+      }
+    );
 
-    // Fetch market prices from data.gov.in API
-    const apiUrl = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${API_KEY}&format=json&limit=50`;
-    
-    const response = await fetch(apiUrl);
-    
     if (!response.ok) {
-      throw new Error(`API request failed: ${response.status}`);
+      console.error('API request failed:', response.status, response.statusText);
+      throw new Error(`API request failed: ${response.statusText}`);
     }
 
     const data = await response.json();
-    console.log('API Response received:', data.records ? `${data.records.length} records` : 'No records');
+    console.log(`Received ${data.records?.length || 0} records from Agmarknet API`);
 
-    // Transform the data to match our schema
-    const transformedPrices = data.records?.slice(0, 20).map((record: any) => ({
-      crop_name: record.commodity || 'Unknown Crop',
-      location: `${record.market || 'Unknown'}, ${record.state || 'India'}`,
-      price_per_quintal: parseFloat(record.modal_price) || parseFloat(record.min_price) || 0,
-      trend: Math.random() > 0.5 ? 'up' : Math.random() > 0.3 ? 'down' : 'stable',
-      date: record.arrival_date || new Date().toISOString(),
-    })) || [];
+    if (!data.records || data.records.length === 0) {
+      throw new Error('No market data available');
+    }
 
-    console.log(`Transformed ${transformedPrices.length} price records`);
+    // Transform the data to match our format with all Indian states
+    const prices = data.records.map((record: any) => {
+      const modalPrice = parseFloat(record.modal_price) || 0;
+      const minPrice = parseFloat(record.min_price) || 0;
+      const maxPrice = parseFloat(record.max_price) || 0;
+      
+      // Determine trend based on price ranges
+      let trend = 'stable';
+      if (modalPrice > (minPrice + maxPrice) / 2 + 100) {
+        trend = 'up';
+      } else if (modalPrice < (minPrice + maxPrice) / 2 - 100) {
+        trend = 'down';
+      }
+
+      return {
+        crop_name: record.commodity || 'Unknown',
+        location: `${record.market || 'Unknown'}(${record.district || ''}), ${record.state || 'India'}`,
+        price_per_quintal: Math.round(modalPrice),
+        trend,
+        date: record.arrival_date || new Date().toLocaleDateString('en-GB'),
+      };
+    }).filter((price: any) => price.price_per_quintal > 0);
+
+    // Sort by date (most recent first) and price
+    prices.sort((a: any, b: any) => {
+      const dateA = new Date(a.date.split('/').reverse().join('-'));
+      const dateB = new Date(b.date.split('/').reverse().join('-'));
+      return dateB.getTime() - dateA.getTime();
+    });
 
     return new Response(
       JSON.stringify({ 
         success: true, 
-        prices: transformedPrices,
-        count: transformedPrices.length 
+        prices: prices.slice(0, 50), // Return top 50 most recent prices
+        count: prices.length,
+        timestamp: new Date().toISOString()
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200 
       }
     );
-
   } catch (error) {
     console.error('Error fetching market prices:', error);
     return new Response(
       JSON.stringify({ 
-        error: error instanceof Error ? error.message : 'Unknown error occurred',
-        success: false 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error',
+        timestamp: new Date().toISOString()
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
