@@ -49,6 +49,41 @@ const PestFinder = () => {
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [pestImageUrl, setPestImageUrl] = useState<string>('');
+  const [pestImages, setPestImages] = useState<Record<string, string>>({});
+  const [generatingImageFor, setGeneratingImageFor] = useState<string | null>(null);
+
+  const generatePestImage = async (pest: Pest) => {
+    if (pestImages[pest.id] || generatingImageFor === pest.id) return;
+    
+    setGeneratingImageFor(pest.id);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-pest-image', {
+        body: { 
+          pestName: pest.pest_name, 
+          pestType: pest.pest_type,
+          symptoms: pest.symptoms
+        }
+      });
+      
+      if (error) throw error;
+      if (data?.imageUrl) {
+        setPestImages(prev => ({ ...prev, [pest.id]: data.imageUrl }));
+      }
+    } catch (err) {
+      console.error('Image generation error:', err);
+    } finally {
+      setGeneratingImageFor(null);
+    }
+  };
+
+  const handlePestSelect = async (pest: Pest) => {
+    if (selectedPest?.id === pest.id) {
+      setSelectedPest(null);
+    } else {
+      setSelectedPest(pest);
+      generatePestImage(pest);
+    }
+  };
 
   const searchPests = async () => {
     if (!searchTerm.trim()) {
@@ -244,7 +279,7 @@ const PestFinder = () => {
                 <Card 
                   key={pest.id} 
                   className={`cursor-pointer transition-all hover:shadow-md ${selectedPest?.id === pest.id ? 'ring-2 ring-primary' : ''}`}
-                  onClick={() => setSelectedPest(selectedPest?.id === pest.id ? null : pest)}
+                  onClick={() => handlePestSelect(pest)}
                 >
                   <CardContent className="p-4">
                     <div className="flex items-start gap-4">
@@ -268,6 +303,22 @@ const PestFinder = () => {
                         
                         {selectedPest?.id === pest.id && (
                           <div className="mt-4 space-y-4 pt-4 border-t border-border">
+                            {/* Pest Image */}
+                            <div className="flex justify-center">
+                              {generatingImageFor === pest.id ? (
+                                <div className="w-full h-40 bg-muted/50 rounded-lg flex items-center justify-center">
+                                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                                  <span className="ml-2 text-sm text-muted-foreground">Generating image...</span>
+                                </div>
+                              ) : pestImages[pest.id] ? (
+                                <img 
+                                  src={pestImages[pest.id]} 
+                                  alt={pest.pest_name}
+                                  className="w-full max-w-sm h-40 object-cover rounded-lg border border-border shadow-sm"
+                                />
+                              ) : null}
+                            </div>
+                            
                             <div>
                               <h5 className="text-sm font-semibold text-primary mb-2">{t("symptoms")}</h5>
                               <p className="text-sm text-muted-foreground">{pest.symptoms}</p>
