@@ -366,24 +366,59 @@ const PestFinder = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Button
-              variant="outline"
-              className="w-full h-12 text-base"
-              disabled={analyzingImage}
-              onClick={() => document.getElementById('crop-image-upload')?.click()}
-            >
-              {analyzingImage ? (
-                <>
-                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                  {t("analyzing")}
-                </>
-              ) : (
-                <>
-                  <Upload className="h-5 w-5 mr-2" />
-                  {t("uploadImage")}
-                </>
-              )}
-            </Button>
+            <div className="grid grid-cols-2 gap-3">
+              {/* Camera Capture Button */}
+              <Button
+                variant="outline"
+                className="h-12 text-base"
+                disabled={analyzingImage}
+                onClick={() => document.getElementById('crop-camera-capture')?.click()}
+              >
+                {analyzingImage ? (
+                  <>
+                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                    {t("analyzing")}
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-5 w-5 mr-2" />
+                    {t("takePhoto") || "Take Photo"}
+                  </>
+                )}
+              </Button>
+              
+              {/* Upload Button */}
+              <Button
+                variant="outline"
+                className="h-12 text-base"
+                disabled={analyzingImage}
+                onClick={() => document.getElementById('crop-image-upload')?.click()}
+              >
+                {analyzingImage ? (
+                  <>
+                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                    {t("analyzing")}
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-5 w-5 mr-2" />
+                    {t("uploadImage")}
+                  </>
+                )}
+              </Button>
+            </div>
+            
+            {/* Camera Capture Input - opens device camera */}
+            <input
+              id="crop-camera-capture"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={handleImageUpload}
+            />
+            
+            {/* File Upload Input */}
             <input
               id="crop-image-upload"
               type="file"
@@ -391,6 +426,7 @@ const PestFinder = () => {
               className="hidden"
               onChange={handleImageUpload}
             />
+            
             {uploadedImage && (
               <div className="mt-4 space-y-3">
                 <img 
