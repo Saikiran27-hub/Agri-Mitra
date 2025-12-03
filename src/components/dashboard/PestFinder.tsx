@@ -62,18 +62,35 @@ const PestFinder = () => {
 
     setLoading(true);
     try {
+      // Search by pest name OR by affected crops (case-insensitive)
+      const searchTermLower = searchTerm.toLowerCase().trim();
+      
       const { data, error } = await supabase
         .from("pest_library")
-        .select("*")
-        .ilike('pest_name', `%${searchTerm}%`);
+        .select("*");
 
       if (error) throw error;
-      setPests((data || []) as unknown as Pest[]);
       
-      if (!data || data.length === 0) {
+      // Filter results to match pest_name OR affected_crops
+      const filteredData = (data || []).filter((pest: any) => {
+        const pestNameMatch = pest.pest_name?.toLowerCase().includes(searchTermLower);
+        const cropMatch = pest.affected_crops?.some((crop: string) => 
+          crop.toLowerCase().includes(searchTermLower)
+        );
+        return pestNameMatch || cropMatch;
+      });
+
+      setPests(filteredData as unknown as Pest[]);
+      
+      if (filteredData.length === 0) {
         toast({
           title: t("noResultsFound") || "No results found",
           description: t("tryDifferentKeywords") || "Try searching with different keywords",
+        });
+      } else {
+        toast({
+          title: t("searchComplete") || "Search complete",
+          description: `Found ${filteredData.length} result(s) for "${searchTerm}"`,
         });
       }
     } catch (error: any) {
@@ -215,6 +232,79 @@ const PestFinder = () => {
             {t("searchButton")}
           </Button>
         </div>
+
+        {/* Search Results */}
+        {pests.length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-foreground">
+              {t("searchResults")} ({pests.length})
+            </h3>
+            <div className="grid gap-4">
+              {pests.map((pest) => (
+                <Card 
+                  key={pest.id} 
+                  className={`cursor-pointer transition-all hover:shadow-md ${selectedPest?.id === pest.id ? 'ring-2 ring-primary' : ''}`}
+                  onClick={() => setSelectedPest(selectedPest?.id === pest.id ? null : pest)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-4">
+                      <div className={`p-3 rounded-xl ${getPestTypeColor(pest.pest_type)}`}>
+                        {getPestTypeIcon(pest.pest_type)}
+                      </div>
+                      <div className="flex-1 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-semibold text-foreground">{pest.pest_name}</h4>
+                          <Badge variant="outline" className="capitalize">
+                            {pest.pest_type}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {pest.affected_crops.map((crop, idx) => (
+                            <Badge key={idx} variant="secondary" className="text-xs">
+                              {crop}
+                            </Badge>
+                          ))}
+                        </div>
+                        
+                        {selectedPest?.id === pest.id && (
+                          <div className="mt-4 space-y-4 pt-4 border-t border-border">
+                            <div>
+                              <h5 className="text-sm font-semibold text-primary mb-2">{t("symptoms")}</h5>
+                              <p className="text-sm text-muted-foreground">{pest.symptoms}</p>
+                            </div>
+                            <div>
+                              <h5 className="text-sm font-semibold text-primary mb-2">{t("prevention")}</h5>
+                              <p className="text-sm text-muted-foreground">{pest.prevention_tips}</p>
+                            </div>
+                            <div>
+                              <h5 className="text-sm font-semibold text-destructive mb-2">{t("chemical")}</h5>
+                              <div className="space-y-1">
+                                {pest.recommended_pesticides?.chemical?.map((chem, idx) => (
+                                  <Badge key={idx} variant="outline" className="mr-1 text-xs">
+                                    {chem}
+                                  </Badge>
+                                ))}
+                                {pest.recommended_pesticides?.dosage && (
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    Dosage: {pest.recommended_pesticides.dosage}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <h5 className="text-sm font-semibold text-secondary mb-2">{t("organic")}</h5>
+                              <p className="text-sm text-muted-foreground">{pest.organic_alternatives}</p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* AI Image Analysis Section */}
         <Card className="bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20">
