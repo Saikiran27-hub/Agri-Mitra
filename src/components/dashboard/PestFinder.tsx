@@ -65,7 +65,7 @@ const PestFinder = () => {
       const { data, error } = await supabase
         .from("pest_library")
         .select("*")
-        .or(`pest_name.ilike.%${searchTerm}%,affected_crops.cs.{${searchTerm}}`);
+        .ilike('pest_name', `%${searchTerm}%`);
 
       if (error) throw error;
       setPests((data || []) as unknown as Pest[]);
@@ -265,17 +265,8 @@ const PestFinder = () => {
         {/* AI Analysis Results */}
         {aiAnalysis && (
           <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
-            <CardHeader className="pb-6">
+          <CardHeader className="pb-6">
               <div className="flex flex-col gap-4">
-                {pestImageUrl && (
-                  <div className="mb-4">
-                    <img 
-                      src={pestImageUrl} 
-                      alt={aiAnalysis.name || 'Pest/Disease'} 
-                      className="w-full max-w-md rounded-lg shadow-md border border-border mx-auto"
-                    />
-                  </div>
-                )}
                 <div className="space-y-4 p-5 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-xl border border-primary/10">
                   <div className="flex flex-col gap-3">
                     <div className="flex items-baseline gap-2 flex-wrap">
@@ -359,6 +350,51 @@ const PestFinder = () => {
                       {aiAnalysis.symptoms}
                     </p>
                   </div>
+                  
+                  {/* Pest Image - Between Symptoms and Life Cycle */}
+                  {pestImageUrl && (
+                    <div className="mt-6">
+                      <img 
+                        src={pestImageUrl} 
+                        alt={aiAnalysis.name || 'Pest/Disease'} 
+                        className="w-full max-w-md rounded-lg shadow-md border border-border mx-auto"
+                      />
+                    </div>
+                  )}
+
+                  {/* Life Cycle Section */}
+                  {aiAnalysis.lifecycle && (
+                    <div className="mt-6 p-6 bg-muted/50 rounded-xl border border-border">
+                      <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                        <Bug className="w-5 h-5 text-primary" />
+                        {t("lifecycle")}
+                      </h3>
+                      <div className="text-sm text-foreground leading-relaxed space-y-3">
+                        {aiAnalysis.lifecycle.split('\n').map((line, idx) => {
+                          const isStageHeading = /\*\*([^*]+stage[^*]*)\*\*/i.test(line) || 
+                                                /^(egg stage|larval stage|pupal stage|adult stage|nymph stage)/i.test(line);
+                          
+                          if (isStageHeading) {
+                            const headingText = line.replace(/\*\*/g, '').trim();
+                            return (
+                              <h4 key={idx} className="text-base font-bold text-primary mt-4 mb-2">
+                                {headingText}
+                              </h4>
+                            );
+                          }
+                          
+                          if (line.trim()) {
+                            return (
+                              <p key={idx} className="text-muted-foreground">
+                                {line.replace(/\*\*/g, '')}
+                              </p>
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="chemical" className="mt-6">
@@ -430,45 +466,9 @@ const PestFinder = () => {
                       ))}
                     </div>
                   </div>
-                  </TabsContent>
-                </Tabs>
-
-                {aiAnalysis.lifecycle && (
-                  <div className="mt-6 p-6 bg-muted/50 rounded-xl border border-border">
-                    <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                      <Bug className="w-5 h-5 text-primary" />
-                      {t("lifecycle")}
-                    </h3>
-                    <div className="text-sm text-foreground leading-relaxed space-y-3">
-                      {aiAnalysis.lifecycle.split('\n').map((line, idx) => {
-                        // Check if line contains stage keywords
-                        const isStageHeading = /\*\*([^*]+stage[^*]*)\*\*/i.test(line) || 
-                                              /^(egg stage|larval stage|pupal stage|adult stage|nymph stage)/i.test(line);
-                        
-                        if (isStageHeading) {
-                          // Extract text between ** markers or use the whole line
-                          const headingText = line.replace(/\*\*/g, '').trim();
-                          return (
-                            <h4 key={idx} className="text-base font-bold text-primary mt-4 mb-2">
-                              {headingText}
-                            </h4>
-                          );
-                        }
-                        
-                        // Regular text
-                        if (line.trim()) {
-                          return (
-                            <p key={idx} className="text-muted-foreground">
-                              {line.replace(/\*\*/g, '')}
-                            </p>
-                          );
-                        }
-                        return null;
-                      })}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
 
               <Button 
                 variant="outline" 
