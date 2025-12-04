@@ -5,23 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Sprout, Lock, User, Phone, ArrowLeft } from "lucide-react";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Sprout, Lock, User, Phone, Mail, ArrowLeft } from "lucide-react";
 
-type AuthView = "login" | "signup" | "otp" | "forgot-password" | "reset-password";
+type AuthView = "login" | "signup" | "forgot-password";
 
 const Auth = () => {
   const { t } = useLanguage();
   const [view, setView] = useState<AuthView>("login");
   const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -34,53 +33,31 @@ const Auth = () => {
       }
     };
     checkSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) {
+        navigate("/dashboard");
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
-  const formatPhoneNumber = (phoneNum: string) => {
-    // Remove all non-digits
-    const cleaned = phoneNum.replace(/\D/g, '');
-    // Add country code if not present
-    if (!cleaned.startsWith('91') && cleaned.length === 10) {
-      return `+91${cleaned}`;
-    }
-    if (cleaned.startsWith('91') && cleaned.length === 12) {
-      return `+${cleaned}`;
-    }
-    return `+${cleaned}`;
-  };
-
-  const validatePhone = (phoneNum: string) => {
-    const cleaned = phoneNum.replace(/\D/g, '');
-    return cleaned.length >= 10;
-  };
-
-  const handleSendOTP = async (e: React.FormEvent) => {
+  const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!validatePhone(phone)) {
-      toast({
-        title: t("error"),
-        description: t("invalidPhone") || "Please enter a valid phone number",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setLoading(true);
-    const formattedPhone = formatPhoneNumber(phone);
 
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        phone: formattedPhone,
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       });
 
       if (error) throw error;
 
-      setOtpSent(true);
-      setView("otp");
       toast({
-        title: t("otpSent") || "OTP Sent",
-        description: t("checkPhone") || "Please check your phone for the OTP",
+        title: t("welcomeBack"),
+        description: t("loginSuccessful"),
       });
     } catch (error: any) {
       toast({
@@ -93,68 +70,13 @@ const Auth = () => {
     }
   };
 
-  const handleVerifyOTP = async (e: React.FormEvent) => {
+  const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (otp.length !== 6) {
+    if (password !== confirmPassword) {
       toast({
         title: t("error"),
-        description: t("enterValidOtp") || "Please enter a valid 6-digit OTP",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setLoading(true);
-    const formattedPhone = formatPhoneNumber(phone);
-
-    try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone: formattedPhone,
-        token: otp,
-        type: 'sms',
-      });
-
-      if (error) throw error;
-
-      // Check if this is a new user (no profile exists)
-      if (data.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', data.user.id)
-          .maybeSingle();
-
-        // If profile exists and has name, go to dashboard
-        if (profile?.full_name && profile.full_name !== 'New User') {
-          toast({
-            title: t("welcomeBack"),
-            description: t("loginSuccessful"),
-          });
-          navigate("/dashboard");
-        } else {
-          // New user, need to complete profile
-          setView("signup");
-        }
-      }
-    } catch (error: any) {
-      toast({
-        title: t("error"),
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCompleteSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!fullName.trim()) {
-      toast({
-        title: t("error"),
-        description: t("nameRequired") || "Please enter your name",
+        description: t("passwordsDontMatch"),
         variant: "destructive",
       });
       return;
@@ -169,44 +91,27 @@ const Auth = () => {
       return;
     }
 
-    if (password !== confirmPassword) {
-      toast({
-        title: t("error"),
-        description: t("passwordsDontMatch"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     setLoading(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (user) {
-        // Update profile
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .upsert({
-            id: user.id,
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
             full_name: fullName,
             phone: phone,
-          });
+          },
+          emailRedirectTo: `${window.location.origin}/`,
+        },
+      });
 
-        if (profileError) throw profileError;
+      if (error) throw error;
 
-        // Update user metadata
-        await supabase.auth.updateUser({
-          data: { full_name: fullName },
-          password: password,
-        });
-
-        toast({
-          title: t("accountCreated"),
-          description: t("welcomeToAgriMitra"),
-        });
-        navigate("/dashboard");
-      }
+      toast({
+        title: t("accountCreated"),
+        description: t("welcomeToAgriMitra"),
+      });
     } catch (error: any) {
       toast({
         title: t("error"),
@@ -221,31 +126,29 @@ const Auth = () => {
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!validatePhone(phone)) {
+    if (!email) {
       toast({
         title: t("error"),
-        description: t("invalidPhone") || "Please enter a valid phone number",
+        description: t("enterEmail") || "Please enter your email",
         variant: "destructive",
       });
       return;
     }
 
     setLoading(true);
-    const formattedPhone = formatPhoneNumber(phone);
 
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        phone: formattedPhone,
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth`,
       });
 
       if (error) throw error;
 
-      setOtpSent(true);
-      setView("reset-password");
       toast({
-        title: t("otpSent") || "OTP Sent",
-        description: t("checkPhoneForReset") || "Enter the OTP to reset your password",
+        title: t("resetLinkSent") || "Reset Link Sent",
+        description: t("checkEmailForReset") || "Check your email for the password reset link",
       });
+      setView("login");
     } catch (error: any) {
       toast({
         title: t("error"),
@@ -257,196 +160,29 @@ const Auth = () => {
     }
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (otp.length !== 6) {
-      toast({
-        title: t("error"),
-        description: t("enterValidOtp") || "Please enter a valid 6-digit OTP",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (password.length < 6) {
-      toast({
-        title: t("error"),
-        description: t("passwordTooShort"),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      toast({
-        title: t("error"),
-        description: t("passwordsDontMatch"),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setLoading(true);
-    const formattedPhone = formatPhoneNumber(phone);
-
-    try {
-      const { error: verifyError } = await supabase.auth.verifyOtp({
-        phone: formattedPhone,
-        token: otp,
-        type: 'sms',
-      });
-
-      if (verifyError) throw verifyError;
-
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: password,
-      });
-
-      if (updateError) throw updateError;
-
-      toast({
-        title: t("passwordReset") || "Password Reset",
-        description: t("passwordResetSuccess") || "Your password has been reset successfully",
-      });
-      navigate("/dashboard");
-    } catch (error: any) {
-      toast({
-        title: t("error"),
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const renderLoginView = () => (
-    <form onSubmit={handleSendOTP} className="space-y-4">
+  const renderLoginForm = () => (
+    <form onSubmit={handleEmailLogin} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="phone">{t("phoneNumber")}</Label>
+        <Label htmlFor="login-email">{t("email")}</Label>
         <div className="relative">
-          <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
-            id="phone"
-            type="tel"
-            placeholder={t("enterPhone") || "Enter 10-digit mobile number"}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="pl-10"
-            required
-          />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t("phoneHint") || "Enter your 10-digit mobile number"}
-        </p>
-      </div>
-      <Button 
-        type="submit" 
-        className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
-        disabled={loading}
-      >
-        {loading ? t("loading") : (t("sendOtp") || "Send OTP")}
-      </Button>
-      <button
-        type="button"
-        onClick={() => {
-          setView("forgot-password");
-          setOtpSent(false);
-          setOtp("");
-        }}
-        className="w-full text-sm text-primary hover:underline font-medium"
-      >
-        {t("forgotPassword") || "Forgot Password?"}
-      </button>
-    </form>
-  );
-
-  const renderOTPView = () => (
-    <form onSubmit={handleVerifyOTP} className="space-y-4">
-      <button
-        type="button"
-        onClick={() => {
-          setView("login");
-          setOtpSent(false);
-          setOtp("");
-        }}
-        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {t("back") || "Back"}
-      </button>
-      
-      <div className="space-y-2">
-        <Label>{t("enterOtp") || "Enter OTP"}</Label>
-        <p className="text-sm text-muted-foreground">
-          {t("otpSentTo") || "OTP sent to"} {formatPhoneNumber(phone)}
-        </p>
-        <div className="flex justify-center py-4">
-          <InputOTP
-            maxLength={6}
-            value={otp}
-            onChange={(value) => setOtp(value)}
-          >
-            <InputOTPGroup>
-              <InputOTPSlot index={0} />
-              <InputOTPSlot index={1} />
-              <InputOTPSlot index={2} />
-              <InputOTPSlot index={3} />
-              <InputOTPSlot index={4} />
-              <InputOTPSlot index={5} />
-            </InputOTPGroup>
-          </InputOTP>
-        </div>
-      </div>
-      <Button 
-        type="submit" 
-        className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
-        disabled={loading || otp.length !== 6}
-      >
-        {loading ? t("loading") : (t("verifyOtp") || "Verify OTP")}
-      </Button>
-      <button
-        type="button"
-        onClick={handleSendOTP}
-        className="w-full text-sm text-primary hover:underline font-medium"
-        disabled={loading}
-      >
-        {t("resendOtp") || "Resend OTP"}
-      </button>
-    </form>
-  );
-
-  const renderSignupView = () => (
-    <form onSubmit={handleCompleteSignup} className="space-y-4">
-      <div className="text-center mb-4">
-        <p className="text-sm text-muted-foreground">
-          {t("completeProfile") || "Complete your profile to continue"}
-        </p>
-      </div>
-      
-      <div className="space-y-2">
-        <Label htmlFor="fullName">{t("fullName")}</Label>
-        <div className="relative">
-          <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            id="fullName"
-            type="text"
-            placeholder={t("enterFullName")}
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            id="login-email"
+            type="email"
+            placeholder={t("enterEmail")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="pl-10"
             required
           />
         </div>
       </div>
-      
       <div className="space-y-2">
-        <Label htmlFor="password">{t("createPassword") || "Create Password"}</Label>
+        <Label htmlFor="login-password">{t("password")}</Label>
         <div className="relative">
           <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
-            id="password"
+            id="login-password"
             type="password"
             placeholder={t("enterPassword")}
             value={password}
@@ -456,13 +192,90 @@ const Auth = () => {
           />
         </div>
       </div>
-      
+      <Button 
+        type="submit" 
+        className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
+        disabled={loading}
+      >
+        {loading ? t("loading") : t("signInButton")}
+      </Button>
+      <button
+        type="button"
+        onClick={() => setView("forgot-password")}
+        className="w-full text-sm text-primary hover:underline font-medium"
+      >
+        {t("forgotPassword") || "Forgot Password?"}
+      </button>
+    </form>
+  );
+
+  const renderSignUpForm = () => (
+    <form onSubmit={handleEmailSignUp} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="confirmPassword">{t("confirmPassword")}</Label>
+        <Label htmlFor="signup-name">{t("fullName")}</Label>
+        <div className="relative">
+          <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="signup-name"
+            type="text"
+            placeholder={t("enterFullName")}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            className="pl-10"
+            required
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="signup-email">{t("email")}</Label>
+        <div className="relative">
+          <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="signup-email"
+            type="email"
+            placeholder={t("enterEmail")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="pl-10"
+            required
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="signup-phone">{t("phoneNumber")} ({t("optional") || "Optional"})</Label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="signup-phone"
+            type="tel"
+            placeholder={t("enterPhone")}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="signup-password">{t("password")}</Label>
         <div className="relative">
           <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
-            id="confirmPassword"
+            id="signup-password"
+            type="password"
+            placeholder={t("enterPassword")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="pl-10"
+            required
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="signup-confirm">{t("confirmPassword")}</Label>
+        <div className="relative">
+          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="signup-confirm"
             type="password"
             placeholder={t("confirmPassword")}
             value={confirmPassword}
@@ -472,7 +285,6 @@ const Auth = () => {
           />
         </div>
       </div>
-      
       <Button 
         type="submit" 
         className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
@@ -483,15 +295,11 @@ const Auth = () => {
     </form>
   );
 
-  const renderForgotPasswordView = () => (
+  const renderForgotPasswordForm = () => (
     <form onSubmit={handleForgotPassword} className="space-y-4">
       <button
         type="button"
-        onClick={() => {
-          setView("login");
-          setOtpSent(false);
-          setOtp("");
-        }}
+        onClick={() => setView("login")}
         className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
@@ -500,20 +308,20 @@ const Auth = () => {
       
       <div className="text-center mb-4">
         <p className="text-sm text-muted-foreground">
-          {t("forgotPasswordDesc") || "Enter your phone number to reset password"}
+          {t("forgotPasswordDesc") || "Enter your email to reset password"}
         </p>
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="phone">{t("phoneNumber")}</Label>
+        <Label htmlFor="reset-email">{t("email")}</Label>
         <div className="relative">
-          <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
-            id="phone"
-            type="tel"
-            placeholder={t("enterPhone") || "Enter 10-digit mobile number"}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            id="reset-email"
+            type="email"
+            placeholder={t("enterEmail")}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="pl-10"
             required
           />
@@ -525,124 +333,33 @@ const Auth = () => {
         className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
         disabled={loading}
       >
-        {loading ? t("loading") : (t("sendOtp") || "Send OTP")}
+        {loading ? t("loading") : (t("sendResetLink") || "Send Reset Link")}
       </Button>
     </form>
   );
 
-  const renderResetPasswordView = () => (
-    <form onSubmit={handleResetPassword} className="space-y-4">
-      <button
-        type="button"
-        onClick={() => {
-          setView("forgot-password");
-          setOtpSent(false);
-          setOtp("");
-        }}
-        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {t("back") || "Back"}
-      </button>
-      
-      <div className="space-y-2">
-        <Label>{t("enterOtp") || "Enter OTP"}</Label>
-        <p className="text-sm text-muted-foreground">
-          {t("otpSentTo") || "OTP sent to"} {formatPhoneNumber(phone)}
-        </p>
-        <div className="flex justify-center py-4">
-          <InputOTP
-            maxLength={6}
-            value={otp}
-            onChange={(value) => setOtp(value)}
-          >
-            <InputOTPGroup>
-              <InputOTPSlot index={0} />
-              <InputOTPSlot index={1} />
-              <InputOTPSlot index={2} />
-              <InputOTPSlot index={3} />
-              <InputOTPSlot index={4} />
-              <InputOTPSlot index={5} />
-            </InputOTPGroup>
-          </InputOTP>
-        </div>
+  if (view === "forgot-password") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-primary/5 p-4">
+        <Card className="w-full max-w-md shadow-lg">
+          <CardHeader className="space-y-3 text-center">
+            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-2xl flex items-center justify-center shadow-md">
+              <Sprout className="w-8 h-8 text-primary-foreground" />
+            </div>
+            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
+              AgriMitra
+            </CardTitle>
+            <CardDescription className="text-base">
+              {t("forgotPassword") || "Forgot Password"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {renderForgotPasswordForm()}
+          </CardContent>
+        </Card>
       </div>
-      
-      <div className="space-y-2">
-        <Label htmlFor="newPassword">{t("newPassword") || "New Password"}</Label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            id="newPassword"
-            type="password"
-            placeholder={t("enterNewPassword") || "Enter new password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="pl-10"
-            required
-          />
-        </div>
-      </div>
-      
-      <div className="space-y-2">
-        <Label htmlFor="confirmNewPassword">{t("confirmPassword")}</Label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            id="confirmNewPassword"
-            type="password"
-            placeholder={t("confirmPassword")}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="pl-10"
-            required
-          />
-        </div>
-      </div>
-      
-      <Button 
-        type="submit" 
-        className="w-full bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 transition-opacity" 
-        disabled={loading || otp.length !== 6}
-      >
-        {loading ? t("loading") : (t("resetPassword") || "Reset Password")}
-      </Button>
-    </form>
-  );
-
-  const getViewContent = () => {
-    switch (view) {
-      case "login":
-        return renderLoginView();
-      case "otp":
-        return renderOTPView();
-      case "signup":
-        return renderSignupView();
-      case "forgot-password":
-        return renderForgotPasswordView();
-      case "reset-password":
-        return renderResetPasswordView();
-      default:
-        return renderLoginView();
-    }
-  };
-
-  const getViewTitle = () => {
-    switch (view) {
-      case "login":
-        return t("loginWithPhone") || "Login with Phone";
-      case "otp":
-        return t("verifyOtp") || "Verify OTP";
-      case "signup":
-        return t("completeRegistration") || "Complete Registration";
-      case "forgot-password":
-        return t("forgotPassword") || "Forgot Password";
-      case "reset-password":
-        return t("resetPassword") || "Reset Password";
-      default:
-        return t("loginWithPhone") || "Login with Phone";
-    }
-  };
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-primary/5 p-4">
@@ -655,11 +372,22 @@ const Auth = () => {
             AgriMitra
           </CardTitle>
           <CardDescription className="text-base">
-            {getViewTitle()}
+            {t("welcomeFarmer")}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {getViewContent()}
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsTrigger value="login">{t("login")}</TabsTrigger>
+              <TabsTrigger value="signup">{t("signup")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="login">
+              {renderLoginForm()}
+            </TabsContent>
+            <TabsContent value="signup">
+              {renderSignUpForm()}
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
     </div>
