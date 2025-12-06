@@ -183,17 +183,32 @@ const PestFinder = () => {
             setAiAnalysis(data.analysis);
             setPestImageUrl(data.pestImageUrl || '');
             toast({
-              title: "Analysis complete",
-              description: "Image analyzed successfully",
+              title: t("analysisComplete") || "Analysis complete",
+              description: t("imageAnalyzedSuccess") || "Image analyzed successfully",
             });
           } else {
-            throw new Error(data.error || 'Analysis failed');
+            // Handle specific error types
+            if (data.errorType === 'payment_required') {
+              toast({
+                title: t("creditsExhausted") || "AI Credits Exhausted",
+                description: data.error || "Please add credits to continue using AI features.",
+                variant: "destructive",
+              });
+            } else if (data.errorType === 'rate_limited') {
+              toast({
+                title: t("rateLimited") || "Too Many Requests",
+                description: data.error || "Please wait a moment and try again.",
+                variant: "destructive",
+              });
+            } else {
+              throw new Error(data.error || 'Analysis failed');
+            }
           }
         } catch (err) {
           console.error('Analysis error:', err);
           toast({
-            title: "Analysis failed",
-            description: "Failed to analyze image. Please try again.",
+            title: t("analysisFailed") || "Analysis failed",
+            description: t("failedToAnalyze") || "Failed to analyze image. Please try again.",
             variant: "destructive",
           });
         } finally {
