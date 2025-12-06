@@ -80,21 +80,30 @@ Remember: Return ONLY the JSON object. NO markdown code blocks. NO explanations.
       const errorText = await response.text();
       console.error('AI API error:', response.status, errorText);
       
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
       if (response.status === 402) {
         return new Response(
-          JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          JSON.stringify({ 
+            success: false,
+            error: 'AI credits exhausted. Please add credits to continue using AI features.',
+            errorType: 'payment_required'
+          }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ 
+            success: false,
+            error: 'Too many requests. Please wait a moment and try again.',
+            errorType: 'rate_limited'
+          }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
       
       return new Response(
-        JSON.stringify({ error: 'Failed to generate recommendations' }),
+        JSON.stringify({ success: false, error: 'Failed to generate recommendations' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
