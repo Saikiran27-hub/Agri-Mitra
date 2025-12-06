@@ -84,6 +84,25 @@ const CropRecommendation = () => {
 
       if (error) throw error;
 
+      // Handle specific error types from edge function
+      if (data?.errorType === 'payment_required') {
+        toast({
+          title: t("creditsExhausted") || "AI Credits Exhausted",
+          description: data.error || "Please add credits to continue using AI features.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      if (data?.errorType === 'rate_limited') {
+        toast({
+          title: t("rateLimited") || "Too Many Requests",
+          description: data.error || "Please wait a moment and try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       if (data?.recommendation) {
         const rec = data.recommendation;
         let normalizedRec = { ...rec };
@@ -109,13 +128,13 @@ const CropRecommendation = () => {
         setRecommendations([normalizedRec]);
         
         toast({
-          title: "Recommendations generated",
-          description: "AI-powered crop recommendations are ready!",
+          title: t("recommendationsGenerated") || "Recommendations generated",
+          description: t("aiRecommendationsReady") || "AI-powered crop recommendations are ready!",
         });
       } else {
         toast({
-          title: "No recommendations generated",
-          description: "Please try again",
+          title: t("noRecommendations") || "No recommendations generated",
+          description: t("pleaseTryAgain") || "Please try again",
           variant: "destructive",
         });
       }
