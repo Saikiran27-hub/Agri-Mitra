@@ -95,7 +95,37 @@ IMPORTANT: Make sure each section has detailed, actionable information. Include 
     if (!response.ok) {
       const errorData = await response.text();
       console.error('Lovable AI error:', errorData);
-      throw new Error(`Lovable AI error: ${response.status} - ${errorData}`);
+      
+      // Handle specific error codes with user-friendly messages
+      if (response.status === 402) {
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: 'AI credits exhausted. Please add credits to continue using AI features.',
+            errorType: 'payment_required'
+          }),
+          { 
+            status: 200, // Return 200 so client can handle gracefully
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        );
+      }
+      
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: 'Too many requests. Please wait a moment and try again.',
+            errorType: 'rate_limited'
+          }),
+          { 
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        );
+      }
+      
+      throw new Error(`AI service error: ${response.status}`);
     }
 
     const data = await response.json();
