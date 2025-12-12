@@ -250,8 +250,42 @@ CRITICAL: Return ONLY the JSON object, no markdown, no explanations.`;
       cropDetails = getFallbackCropDetails(cropName);
     }
 
-    // Image generation is not available with direct Gemini API in free tier
+    // Initialize image URL
     cropDetails.imageUrl = '';
+
+    // Try to generate crop image using Lovable AI
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (LOVABLE_API_KEY && cropDetails.name) {
+      try {
+        const imagePrompt = `Create a beautiful, realistic photograph of ${cropDetails.name} (${cropDetails.scientificName}) crop field. Show healthy mature plants ready for harvest. Indian agricultural setting. Ultra high resolution, professional agricultural photography, golden hour lighting, vibrant green healthy crops.`;
+        
+        const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash-image-preview',
+            messages: [{ role: 'user', content: imagePrompt }],
+            modalities: ['image', 'text']
+          }),
+        });
+
+        if (imageResponse.ok) {
+          const imageData = await imageResponse.json();
+          const generatedImageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url || '';
+          if (generatedImageUrl) {
+            cropDetails.imageUrl = generatedImageUrl;
+            console.log('Generated crop image successfully');
+          }
+        } else {
+          console.log('Image generation failed, continuing without image');
+        }
+      } catch (imgError) {
+        console.error('Error generating crop image:', imgError);
+      }
+    }
 
     console.log('Crop details generated successfully');
 
