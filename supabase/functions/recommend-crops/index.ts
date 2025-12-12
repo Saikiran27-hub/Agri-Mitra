@@ -21,9 +21,9 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      console.error('LOVABLE_API_KEY not configured');
+    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
+    if (!GEMINI_API_KEY) {
+      console.error('GEMINI_API_KEY not configured');
       return new Response(
         JSON.stringify({ error: 'AI service not configured' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -61,35 +61,27 @@ CRITICAL RULES:
 
 Remember: Return ONLY the JSON object. NO markdown code blocks. NO explanations.`;
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: 'You are an expert agricultural advisor. Respond only with valid JSON.' },
-          { role: 'user', content: prompt }
+        contents: [
+          {
+            parts: [{ text: prompt }]
+          }
         ],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048,
+        }
       }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('AI API error:', response.status, errorText);
-      
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ 
-            success: false,
-            error: 'AI credits exhausted. Please add credits to continue using AI features.',
-            errorType: 'payment_required'
-          }),
-          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
+      console.error('Gemini API error:', response.status, errorText);
       
       if (response.status === 429) {
         return new Response(
@@ -111,7 +103,7 @@ Remember: Return ONLY the JSON object. NO markdown code blocks. NO explanations.
     const data = await response.json();
     console.log('AI response received');
     
-    const aiContent = data.choices[0].message.content;
+    const aiContent = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     console.log('Raw AI content:', aiContent);
     
     // Clean up the response - remove markdown code blocks if present

@@ -20,14 +20,14 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
+    if (!GEMINI_API_KEY) {
+      throw new Error('GEMINI_API_KEY is not configured');
     }
 
     console.log(`Fetching details for crop: ${cropName}`);
 
-    // Generate crop details using AI
+    // Generate crop details using Gemini AI
     const prompt = `Provide detailed farming information for ${cropName} crop in India${state ? ` specifically for ${state}` : ''}${season ? ` during ${season} season` : ''}${soilType ? ` in ${soilType} soil` : ''}.
 
 Return ONLY a valid JSON object with these exact fields:
@@ -46,39 +46,38 @@ Return ONLY a valid JSON object with these exact fields:
 
 CRITICAL: Return ONLY the JSON object, no markdown, no explanations.`;
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: 'You are an agricultural expert providing accurate crop information for Indian farmers. Always respond with valid JSON only.' },
-          { role: 'user', content: prompt }
+        contents: [
+          {
+            parts: [{ text: prompt }]
+          }
         ],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048,
+        }
       }),
     });
 
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Gemini API error:', response.status, errorText);
       if (response.status === 429) {
         return new Response(
           JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: 'Service quota exceeded. Please try again later.' }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      throw new Error(`AI API error: ${response.status}`);
+      throw new Error(`Gemini API error: ${response.status}`);
     }
 
     const aiData = await response.json();
-    let content = aiData.choices?.[0]?.message?.content || '';
+    let content = aiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
     
     // Clean up the response
     content = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
@@ -109,35 +108,9 @@ CRITICAL: Return ONLY the JSON object, no markdown, no explanations.`;
       };
     }
 
-    // Generate crop image
-    console.log('Generating crop image...');
-    const imagePrompt = `A beautiful high-quality photograph of ${cropName} crop growing in an Indian farm field. The image should show healthy mature ${cropName} plants with clear details of the crop, leaves, and any fruits/grains if applicable. Professional agricultural photography, natural lighting, 16:9 aspect ratio.`;
-
-    const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-image-preview',
-        messages: [
-          { role: 'user', content: imagePrompt }
-        ],
-        modalities: ['image', 'text']
-      }),
-    });
-
-    let imageUrl = '';
-    if (imageResponse.ok) {
-      const imageData = await imageResponse.json();
-      const images = imageData.choices?.[0]?.message?.images;
-      if (images && images.length > 0) {
-        imageUrl = images[0].image_url?.url || '';
-      }
-    }
-
-    cropDetails.imageUrl = imageUrl;
+    // Image generation is not available with direct Gemini API in free tier
+    // Set empty imageUrl
+    cropDetails.imageUrl = '';
 
     console.log('Crop details generated successfully');
 
