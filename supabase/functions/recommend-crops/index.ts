@@ -5,6 +5,57 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Fallback recommendations when AI is unavailable
+const fallbackRecommendations: Record<string, Record<string, string[]>> = {
+  kharif: {
+    "Black Soil": ["Cotton", "Soybean", "Sorghum", "Groundnut", "Pigeon Pea", "Green Gram"],
+    "Red Soil": ["Groundnut", "Cotton", "Pulses", "Millets", "Castor", "Sunflower"],
+    "Alluvial Soil": ["Rice", "Sugarcane", "Maize", "Jute", "Cotton", "Pulses"],
+    "Laterite Soil": ["Cashew", "Rubber", "Coconut", "Tea", "Coffee", "Spices"],
+    "Sandy Soil": ["Groundnut", "Watermelon", "Cucumber", "Pearl Millet", "Sesame", "Cluster Bean"],
+    "Clay Soil": ["Rice", "Wheat", "Sugarcane", "Cotton", "Jute", "Banana"],
+    "Loamy Soil": ["Rice", "Maize", "Sugarcane", "Vegetables", "Wheat", "Cotton"],
+  },
+  rabi: {
+    "Black Soil": ["Wheat", "Chickpea", "Safflower", "Linseed", "Mustard", "Coriander"],
+    "Red Soil": ["Wheat", "Gram", "Groundnut", "Sunflower", "Mustard", "Vegetables"],
+    "Alluvial Soil": ["Wheat", "Barley", "Mustard", "Potato", "Peas", "Lentils"],
+    "Laterite Soil": ["Vegetables", "Pulses", "Oilseeds", "Spices", "Turmeric", "Ginger"],
+    "Sandy Soil": ["Mustard", "Cumin", "Fennel", "Fenugreek", "Chickpea", "Barley"],
+    "Clay Soil": ["Wheat", "Mustard", "Lentils", "Chickpea", "Potato", "Onion"],
+    "Loamy Soil": ["Wheat", "Potato", "Mustard", "Peas", "Chickpea", "Vegetables"],
+  },
+  zaid: {
+    "Black Soil": ["Watermelon", "Muskmelon", "Cucumber", "Bitter Gourd", "Vegetables", "Fodder Crops"],
+    "Red Soil": ["Groundnut", "Sunflower", "Vegetables", "Watermelon", "Cucumber", "Fodder"],
+    "Alluvial Soil": ["Watermelon", "Muskmelon", "Cucumber", "Moong", "Fodder Crops", "Vegetables"],
+    "Laterite Soil": ["Vegetables", "Pineapple", "Banana", "Ginger", "Turmeric", "Fodder"],
+    "Sandy Soil": ["Watermelon", "Muskmelon", "Cucumber", "Groundnut", "Fodder", "Vegetables"],
+    "Clay Soil": ["Rice", "Vegetables", "Fodder Crops", "Green Manure", "Moong", "Urad"],
+    "Loamy Soil": ["Vegetables", "Watermelon", "Cucumber", "Moong", "Fodder", "Sunflower"],
+  }
+};
+
+function getFallbackRecommendation(state: string, season: string, soilType: string) {
+  const seasonKey = season.toLowerCase();
+  const soilCrops = fallbackRecommendations[seasonKey]?.[soilType] || 
+                    fallbackRecommendations[seasonKey]?.["Loamy Soil"] ||
+                    ["Rice", "Wheat", "Maize", "Cotton", "Pulses", "Vegetables"];
+  
+  return {
+    state,
+    season,
+    soil_type: soilType,
+    recommended_crops: {
+      priority: soilCrops.slice(0, 3),
+      crops: soilCrops
+    },
+    expected_yield_per_acre: "12-18 quintals",
+    water_requirement: "Medium",
+    market_demand: "High"
+  };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -23,10 +74,11 @@ serve(async (req) => {
 
     const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
     if (!GEMINI_API_KEY) {
-      console.error('GEMINI_API_KEY not configured');
+      console.log('GEMINI_API_KEY not configured, using fallback');
+      const fallback = getFallbackRecommendation(state, season, soilType);
       return new Response(
-        JSON.stringify({ error: 'AI service not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ recommendation: fallback }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -83,20 +135,12 @@ Remember: Return ONLY the JSON object. NO markdown code blocks. NO explanations.
       const errorText = await response.text();
       console.error('Gemini API error:', response.status, errorText);
       
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ 
-            success: false,
-            error: 'Too many requests. Please wait a moment and try again.',
-            errorType: 'rate_limited'
-          }),
-          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      
+      // Use fallback for any API errors
+      console.log('Using fallback recommendations due to API error');
+      const fallback = getFallbackRecommendation(state, season, soilType);
       return new Response(
-        JSON.stringify({ success: false, error: 'Failed to generate recommendations' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ recommendation: fallback }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -114,13 +158,21 @@ Remember: Return ONLY the JSON object. NO markdown code blocks. NO explanations.
       jsonContent = jsonContent.replace(/```\n?/g, '');
     }
     
-    const recommendation = JSON.parse(jsonContent);
-    console.log('Parsed recommendation:', recommendation);
-
-    return new Response(
-      JSON.stringify({ recommendation }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    try {
+      const recommendation = JSON.parse(jsonContent);
+      console.log('Parsed recommendation:', recommendation);
+      return new Response(
+        JSON.stringify({ recommendation }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    } catch (parseError) {
+      console.error('Failed to parse AI response, using fallback');
+      const fallback = getFallbackRecommendation(state, season, soilType);
+      return new Response(
+        JSON.stringify({ recommendation: fallback }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
   } catch (error) {
     console.error('Error in recommend-crops function:', error);
