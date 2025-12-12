@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
-import { Bug, Search, Upload, AlertTriangle, Leaf, Droplets, Loader2, Camera } from "lucide-react";
+import { Bug, Search, Upload, AlertTriangle, Leaf, Droplets, Loader2, Camera, RefreshCcw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -36,6 +36,7 @@ interface AIAnalysis {
   lifecycle?: string;
   urgency: string;
   fullAnalysis: string;
+  lifecycleImageUrl?: string;
 }
 
 const PestFinder = () => {
@@ -49,6 +50,7 @@ const PestFinder = () => {
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [pestImageUrl, setPestImageUrl] = useState<string>('');
+  const [lifecycleImageUrl, setLifecycleImageUrl] = useState<string>('');
   const [pestImages, setPestImages] = useState<Record<string, string>>({});
   const [generatingImageFor, setGeneratingImageFor] = useState<string | null>(null);
 
@@ -182,9 +184,12 @@ const PestFinder = () => {
           if (data.success) {
             setAiAnalysis(data.analysis);
             setPestImageUrl(data.pestImageUrl || '');
+            setLifecycleImageUrl(data.lifecycleImageUrl || '');
             toast({
               title: t("analysisComplete") || "Analysis complete",
-              description: t("imageAnalyzedSuccess") || "Image analyzed successfully",
+              description: data.isFallback 
+                ? (t("usingFallbackData") || "Using cached data - AI service busy")
+                : (t("imageAnalyzedSuccess") || "Image analyzed successfully"),
             });
           } else {
             // Handle specific error types
@@ -504,33 +509,40 @@ const PestFinder = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               <Tabs defaultValue="symptoms" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 gap-3 h-auto p-2 bg-muted/50 rounded-xl">
+                <TabsList className="grid w-full grid-cols-5 gap-2 h-auto p-2 bg-muted/50 rounded-xl">
                   <TabsTrigger 
                     value="symptoms" 
-                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-primary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
+                    className="flex flex-col items-center gap-1 py-3 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-primary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <Leaf className="h-5 w-5" />
+                    <Leaf className="h-4 w-4" />
                     <span>{t("symptoms")}</span>
                   </TabsTrigger>
                   <TabsTrigger 
-                    value="chemical" 
-                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-primary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
+                    value="lifecycle" 
+                    className="flex flex-col items-center gap-1 py-3 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-primary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <Droplets className="h-5 w-5" />
+                    <RefreshCcw className="h-4 w-4" />
+                    <span>{t("lifecycle") || "Life Cycle"}</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="chemical" 
+                    className="flex flex-col items-center gap-1 py-3 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-primary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
+                  >
+                    <Droplets className="h-4 w-4" />
                     <span>{t("chemical")}</span>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="organic" 
-                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-secondary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
+                    className="flex flex-col items-center gap-1 py-3 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-secondary data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <Leaf className="h-5 w-5" />
+                    <Leaf className="h-4 w-4" />
                     <span>{t("organic")}</span>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="prevention" 
-                    className="flex flex-col items-center gap-2 py-4 px-3 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-accent data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
+                    className="flex flex-col items-center gap-1 py-3 px-2 text-xs font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:text-accent data-[state=active]:scale-105 transition-all duration-200 rounded-lg hover:bg-background/50"
                   >
-                    <AlertTriangle className="h-5 w-5" />
+                    <AlertTriangle className="h-4 w-4" />
                     <span>{t("prevention")}</span>
                   </TabsTrigger>
                 </TabsList>
@@ -543,7 +555,7 @@ const PestFinder = () => {
                     </p>
                   </div>
                   
-                  {/* Pest Image - Between Symptoms and Life Cycle */}
+                  {/* Pest Image */}
                   {pestImageUrl && (
                     <div className="mt-6">
                       <img 
@@ -553,31 +565,72 @@ const PestFinder = () => {
                       />
                     </div>
                   )}
+                </TabsContent>
 
-                  {/* Life Cycle Section */}
-                  {aiAnalysis.lifecycle && (
-                    <div className="mt-6 p-6 bg-muted/50 rounded-xl border border-border">
-                      <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                        <Bug className="w-5 h-5 text-primary" />
-                        {t("lifecycle")}
-                      </h3>
-                      <div className="text-sm text-foreground leading-relaxed space-y-3">
+                {/* Lifecycle Tab - Dedicated section with detailed stages */}
+                <TabsContent value="lifecycle" className="mt-6">
+                  <div className="p-6 bg-gradient-to-br from-primary/5 to-secondary/5 rounded-xl border border-primary/10 space-y-6">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2 bg-primary/10 rounded-lg">
+                        <RefreshCcw className="h-6 w-6 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-bold text-foreground">{t("lifecycle") || "Complete Life Cycle"}</h3>
+                        <p className="text-sm text-muted-foreground">{t("lifecycleDescription") || "Pin-to-pin developmental stages"}</p>
+                      </div>
+                    </div>
+
+                    {/* Lifecycle Image */}
+                    {lifecycleImageUrl && (
+                      <div className="mb-6">
+                        <img 
+                          src={lifecycleImageUrl} 
+                          alt={`${aiAnalysis.name} Life Cycle`} 
+                          className="w-full rounded-lg shadow-lg border-2 border-primary/20"
+                        />
+                        <p className="text-xs text-center text-muted-foreground mt-2">
+                          {t("lifecycleDiagram") || "Life Cycle Diagram"}: {aiAnalysis.name}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Lifecycle Stages */}
+                    {aiAnalysis.lifecycle ? (
+                      <div className="space-y-4">
                         {aiAnalysis.lifecycle.split('\n').map((line, idx) => {
-                          const isStageHeading = /\*\*([^*]+stage[^*]*)\*\*/i.test(line) || 
-                                                /^(egg stage|larval stage|pupal stage|adult stage|nymph stage)/i.test(line);
+                          // Check for stage headings
+                          const stageMatch = line.match(/\*\*([^*]+)\*\*\s*\(([^)]+)\)/i) ||
+                                            line.match(/^(Egg Stage|Larva Stage|Larval Stage|Nymph Stage|Pupa Stage|Pupal Stage|Adult Stage|Crawler|Infection|Incubation|Sporulation|Symptom|Total Cycle|Generations|Favorable)/i);
                           
-                          if (isStageHeading) {
-                            const headingText = line.replace(/\*\*/g, '').trim();
+                          if (stageMatch) {
+                            const stageName = stageMatch[1]?.replace(/\*\*/g, '').trim() || line.split(':')[0]?.replace(/\*\*/g, '').trim();
+                            const duration = stageMatch[2] || '';
+                            
                             return (
-                              <h4 key={idx} className="text-base font-bold text-primary mt-4 mb-2">
-                                {headingText}
-                              </h4>
+                              <div key={idx} className="bg-background/80 rounded-lg p-4 border border-border shadow-sm">
+                                <div className="flex items-center justify-between mb-2">
+                                  <h4 className="text-base font-bold text-primary flex items-center gap-2">
+                                    <span className="w-3 h-3 bg-primary rounded-full"></span>
+                                    {stageName}
+                                  </h4>
+                                  {duration && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      {duration}
+                                    </Badge>
+                                  )}
+                                </div>
+                                <p className="text-sm text-muted-foreground ml-5">
+                                  {line.replace(/\*\*[^*]+\*\*\s*\([^)]+\):?\s*/i, '').replace(/\*\*/g, '').trim() || 
+                                   line.split(':').slice(1).join(':').trim()}
+                                </p>
+                              </div>
                             );
                           }
                           
-                          if (line.trim()) {
+                          // Regular text lines
+                          if (line.trim() && !line.startsWith('**') && line.length > 10) {
                             return (
-                              <p key={idx} className="text-muted-foreground">
+                              <p key={idx} className="text-sm text-muted-foreground pl-5">
                                 {line.replace(/\*\*/g, '')}
                               </p>
                             );
@@ -585,8 +638,21 @@ const PestFinder = () => {
                           return null;
                         })}
                       </div>
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <RefreshCcw className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p>{t("noLifecycleData") || "Lifecycle information not available. Try analyzing the image again."}</p>
+                      </div>
+                    )}
+
+                    {/* Summary Box */}
+                    <div className="mt-6 p-4 bg-primary/10 rounded-lg border border-primary/20">
+                      <h5 className="font-semibold text-primary mb-2">{t("managementTip") || "Management Tip"}</h5>
+                      <p className="text-sm text-muted-foreground">
+                        {t("lifecycleTip") || "Understanding the pest lifecycle helps target control measures at the most vulnerable stages - typically during egg hatching or early larval/nymph stages."}
+                      </p>
                     </div>
-                  )}
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="chemical" className="mt-6">
@@ -669,6 +735,7 @@ const PestFinder = () => {
                   setAiAnalysis(null);
                   setUploadedImage(null);
                   setPestImageUrl('');
+                  setLifecycleImageUrl('');
                 }}
               >
                 {t("analyzeNewImage")}
