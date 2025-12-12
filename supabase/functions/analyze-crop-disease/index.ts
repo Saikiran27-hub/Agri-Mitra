@@ -13,10 +13,10 @@ serve(async (req) => {
 
   try {
     const { imageBase64, language = 'en' } = await req.json();
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
 
-    if (!lovableApiKey) {
-      throw new Error('LOVABLE_API_KEY not configured');
+    if (!GEMINI_API_KEY) {
+      throw new Error('GEMINI_API_KEY not configured');
     }
 
     if (!imageBase64) {
@@ -63,53 +63,35 @@ Provide your analysis in ${targetLanguage} language using EXACTLY this format (i
 
 IMPORTANT: Make sure each section has detailed, actionable information. Include comprehensive lifecycle details with specific timeframes. If the crop appears healthy, still provide general care recommendations in each section.`;
 
-    const response = await fetch(
-      'https://ai.gateway.lovable.dev/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${lovableApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
-          messages: [
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: prompt },
-                {
-                  type: 'image_url',
-                  image_url: {
-                    url: `data:image/jpeg;base64,${base64Image}`
-                  }
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: 'image/jpeg',
+                  data: base64Image
                 }
-              ]
-            }
-          ],
-          max_tokens: 3000,
-        })
-      }
-    );
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 3000,
+        }
+      }),
+    });
 
     if (!response.ok) {
       const errorData = await response.text();
-      console.error('Lovable AI error:', errorData);
-      
-      // Handle specific error codes with user-friendly messages
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ 
-            success: false, 
-            error: 'AI credits exhausted. Please add credits to continue using AI features.',
-            errorType: 'payment_required'
-          }),
-          { 
-            status: 200, // Return 200 so client can handle gracefully
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-          }
-        );
-      }
+      console.error('Gemini API error:', errorData);
       
       if (response.status === 429) {
         return new Response(
@@ -129,7 +111,7 @@ IMPORTANT: Make sure each section has detailed, actionable information. Include 
     }
 
     const data = await response.json();
-    const analysisText = data.choices?.[0]?.message?.content || 'Unable to analyze image';
+    const analysisText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to analyze image';
 
     // Parse the response to extract structured data
     const parseSection = (text: string, section: string): string => {
@@ -178,43 +160,10 @@ IMPORTANT: Make sure each section has detailed, actionable information. Include 
       fullAnalysis: analysisText
     };
 
-    console.log('Parsed disease info, generating pest/disease image...');
+    console.log('Parsed disease info successfully');
 
-    // Generate an image of the pest/disease using Lovable AI
+    // Image generation is not available with direct Gemini API in free tier
     let pestImageUrl = '';
-    try {
-      const imagePrompt = `Generate a high-quality, detailed scientific illustration of ${diseaseInfo.name} (${diseaseInfo.pestScientificName || ''}). 
-Show clear identifying features. Style: scientific botanical/entomological illustration with labels and clarity. 
-${diseaseInfo.name.toLowerCase().includes('borer') || diseaseInfo.name.toLowerCase().includes('pest') ? 'Show the insect or pest clearly with anatomical details, eggs, larva, and adult stages.' : 'Show the disease symptoms on plant tissue clearly with affected areas highlighted.'}`;
-
-      const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${lovableApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'google/gemini-2.5-flash-image-preview',
-          messages: [
-            {
-              role: 'user',
-              content: imagePrompt
-            }
-          ],
-          modalities: ['image', 'text']
-        }),
-      });
-
-      if (imageResponse.ok) {
-        const imageData = await imageResponse.json();
-        pestImageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url || '';
-        console.log('Generated pest/disease image successfully');
-      } else {
-        console.error('Failed to generate image:', await imageResponse.text());
-      }
-    } catch (imageError) {
-      console.error('Error generating pest image:', imageError);
-    }
 
     return new Response(
       JSON.stringify({ 
