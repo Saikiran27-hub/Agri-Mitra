@@ -6,6 +6,40 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Fallback analysis when AI is unavailable
+function getFallbackAnalysis(language: string) {
+  const analyses = {
+    en: {
+      cropName: "Unable to identify - AI temporarily unavailable",
+      cropScientificName: "Please try again later",
+      name: "Analysis Pending",
+      pestScientificName: "",
+      symptoms: "The AI analysis service is temporarily unavailable due to high demand. Please try again in a few minutes. In the meantime, you can:\n\n1. Check for visible signs of pest damage (holes, bite marks)\n2. Look for discoloration or wilting\n3. Examine the underside of leaves for eggs or larvae\n4. Check soil moisture and drainage",
+      chemicalTreatment: "General recommendations while AI is unavailable:\n\n1. Neem-based insecticide (2-3ml per liter) for most pests\n2. Mancozeb 75% WP (2g/L) for fungal diseases\n3. Imidacloprid 17.8% SL for sucking pests\n4. Consult your local agricultural extension officer for specific recommendations",
+      organicTreatment: "Organic options available:\n\n1. Neem oil spray (5ml per liter of water)\n2. Garlic and chili extract spray\n3. Trichoderma viride for soil-borne diseases\n4. Yellow sticky traps for whiteflies\n5. Pheromone traps for moths",
+      prevention: "General prevention tips:\n\n1. Practice crop rotation\n2. Maintain proper plant spacing\n3. Remove and destroy infected plant parts\n4. Use disease-resistant varieties\n5. Ensure proper drainage\n6. Apply balanced fertilizers",
+      lifecycle: "Please try the analysis again when the service is available for detailed lifecycle information about the identified pest or disease.",
+      urgency: "Moderate",
+      fullAnalysis: "AI analysis service temporarily unavailable. Please try again in a few minutes."
+    },
+    hi: {
+      cropName: "पहचान नहीं हो सकी - AI अस्थायी रूप से अनुपलब्ध",
+      cropScientificName: "कृपया बाद में पुनः प्रयास करें",
+      name: "विश्लेषण लंबित",
+      pestScientificName: "",
+      symptoms: "उच्च मांग के कारण AI विश्लेषण सेवा अस्थायी रूप से अनुपलब्ध है। कृपया कुछ मिनटों में पुनः प्रयास करें।",
+      chemicalTreatment: "सामान्य सिफारिशें:\n\n1. अधिकांश कीटों के लिए नीम आधारित कीटनाशक\n2. कवक रोगों के लिए मैंकोज़ेब\n3. विशिष्ट सिफारिशों के लिए स्थानीय कृषि अधिकारी से संपर्क करें",
+      organicTreatment: "जैविक विकल्प:\n\n1. नीम तेल स्प्रे\n2. लहसुन और मिर्च अर्क स्प्रे\n3. ट्राइकोडर्मा विरिडे",
+      prevention: "सामान्य रोकथाम सुझाव:\n\n1. फसल चक्र अपनाएं\n2. उचित पौधों की दूरी बनाए रखें\n3. संक्रमित भागों को हटाएं",
+      lifecycle: "विस्तृत जीवन चक्र जानकारी के लिए कृपया बाद में पुनः प्रयास करें।",
+      urgency: "मध्यम",
+      fullAnalysis: "AI विश्लेषण सेवा अस्थायी रूप से अनुपलब्ध है।"
+    }
+  };
+  
+  return analyses[language as keyof typeof analyses] || analyses.en;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -16,7 +50,17 @@ serve(async (req) => {
     const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
 
     if (!GEMINI_API_KEY) {
-      throw new Error('GEMINI_API_KEY not configured');
+      console.log('GEMINI_API_KEY not configured, using fallback');
+      const fallbackAnalysis = getFallbackAnalysis(language);
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          analysis: fallbackAnalysis,
+          pestImageUrl: '',
+          isFallback: true
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     if (!imageBase64) {
@@ -93,21 +137,18 @@ IMPORTANT: Make sure each section has detailed, actionable information. Include 
       const errorData = await response.text();
       console.error('Gemini API error:', errorData);
       
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ 
-            success: false, 
-            error: 'Too many requests. Please wait a moment and try again.',
-            errorType: 'rate_limited'
-          }),
-          { 
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-          }
-        );
-      }
-      
-      throw new Error(`AI service error: ${response.status}`);
+      // Use fallback for rate limit or any API errors
+      console.log('Using fallback analysis due to API error');
+      const fallbackAnalysis = getFallbackAnalysis(language);
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          analysis: fallbackAnalysis,
+          pestImageUrl: '',
+          isFallback: true
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const data = await response.json();
