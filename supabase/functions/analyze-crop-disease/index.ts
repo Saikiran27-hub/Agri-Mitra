@@ -90,12 +90,14 @@ async function analyzeWithLovableAI(imageBase64: string, language: string): Prom
   
   const prompt = `You are an expert agricultural pathologist. Analyze this crop image and identify any pest, disease, or health issues.
 
+CRITICAL: For the first 4 fields, provide ONLY the name - no descriptions, no explanations, just the simple name.
+
 Provide your analysis in ${targetLanguage} with these sections:
 
-1. **Crop Name**: What crop is this?
-2. **Crop Scientific Name**: Scientific name of the crop
-3. **Disease/Pest Name**: What disease or pest is affecting it?
-4. **Pest Scientific Name**: Scientific name of the pest/pathogen
+1. **Crop Name**: [ONLY the crop name like "Rice" or "Wheat"]
+2. **Crop Scientific Name**: [ONLY the scientific name like "Oryza sativa"]
+3. **Disease/Pest Name**: [ONLY the pest/disease name like "Stem Borer" or "Leaf Blight"]
+4. **Pest Scientific Name**: [ONLY the scientific name like "Chilo partellus"]
 5. **Symptoms**: What symptoms are visible and what causes them?
 6. **Chemical Treatment**: Specific pesticides/fungicides with dosages
 7. **Organic Treatment**: Natural treatment methods
@@ -290,41 +292,36 @@ serve(async (req) => {
 
     const prompt = `You are an expert agricultural pathologist. Analyze this crop image carefully and identify any pest, disease, or health issues.
 
-Provide your analysis in ${targetLanguage} language using EXACTLY this format (include the section headers with **):
+CRITICAL INSTRUCTION: For Crop Name, Crop Scientific Name, Disease/Pest Name, and Pest Scientific Name - provide ONLY the simple name. No descriptions, no explanations, no additional text.
 
-**Crop Name**: [Identify the crop type, e.g., "Sugarcane", "Rice", "Wheat"]
+Provide your analysis in ${targetLanguage} language using EXACTLY this format:
 
-**Crop Scientific Name**: [Provide the scientific name of the crop, e.g., "Saccharum officinarum"]
+**Crop Name**: [ONLY the name like "Rice" or "Sugarcane" - nothing else]
 
-**Disease/Pest Name**: [Provide the specific common name of the disease or pest you identify]
+**Crop Scientific Name**: [ONLY like "Oryza sativa" - nothing else]
 
-**Pest Scientific Name**: [Provide the scientific name of the pest/disease organism, e.g., "Chilo sacchariphagus"]
+**Disease/Pest Name**: [ONLY like "Stem Borer" or "Leaf Blight" - nothing else]
+
+**Pest Scientific Name**: [ONLY like "Chilo partellus" - nothing else]
 
 **Symptoms & Cause**: [Describe the visible symptoms and explain what causes this issue]
 
-**Chemical Treatment**: [List 2-3 specific chemical pesticides or fungicides with dosages. For example: "1. Mancozeb 75% WP at 2g/liter of water, 2. Copper oxychloride at 3g/liter"]
+**Chemical Treatment**: [List 2-3 specific chemical pesticides or fungicides with dosages]
 
-**Organic Treatment**: [Provide 2-3 natural/organic treatment methods. For example: "1. Neem oil spray (5ml per liter), 2. Bacillus thuringiensis application, 3. Garlic and chili spray"]
+**Organic Treatment**: [Provide 2-3 natural/organic treatment methods]
 
-**Prevention**: [Give 3-4 specific preventive measures for future. For example: "1. Crop rotation, 2. Remove infected plant debris, 3. Maintain proper spacing"]
+**Prevention**: [Give 3-4 specific preventive measures]
 
-**Life Cycle**: [Provide DETAILED pin-to-pin lifecycle information with this exact format:
-
-**Egg Stage** (X-Y days): Description of egg appearance, where laid, color changes, hatching conditions.
-
-**Larva/Nymph Stage** (X-Y days): Number of instars, appearance at each instar, feeding behavior, damage caused.
-
-**Pupa Stage** (X-Y days): Where pupation occurs, appearance, environmental requirements.
-
-**Adult Stage** (X-Y days): Appearance, mating behavior, egg-laying capacity, flight activity.
-
+**Life Cycle**: [Provide DETAILED lifecycle information:
+**Egg Stage** (X-Y days): Description
+**Larva/Nymph Stage** (X-Y days): Description  
+**Pupa Stage** (X-Y days): Description
+**Adult Stage** (X-Y days): Description
 **Total Cycle Duration**: X-Y days
 **Generations Per Year**: Number
-**Favorable Conditions**: Temperature, humidity, and other environmental factors that promote development.]
+**Favorable Conditions**: Environmental factors]
 
-**Urgency**: [State either "Critical", "Moderate", or "Low"]
-
-IMPORTANT: The Life Cycle section must have complete pin-to-pin details for each developmental stage with specific durations, appearances, and behaviors. This is critical for integrated pest management.`;
+**Urgency**: [State either "Critical", "Moderate", or "Low"]`;
 
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`, {
       method: 'POST',
