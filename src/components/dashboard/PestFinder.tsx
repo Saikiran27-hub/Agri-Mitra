@@ -463,31 +463,12 @@ const PestFinder = () => {
         {aiAnalysis && (
           <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
             <CardHeader className="pb-4">
-              <div className="space-y-3 p-4 bg-gradient-to-r from-primary/5 to-secondary/5 rounded-xl border border-primary/10">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-primary bg-primary/10 px-2 py-0.5 rounded">{t("cropName")}:</span>
-                  <span className="text-base font-normal text-foreground">{aiAnalysis.cropName}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-primary bg-primary/10 px-2 py-0.5 rounded">{t("cropScientificName")}:</span>
-                  <span className="text-base font-normal italic text-muted-foreground">{aiAnalysis.cropScientificName || "-"}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-destructive bg-destructive/10 px-2 py-0.5 rounded">{t("diseaseName")}:</span>
-                  <span className="text-base font-normal text-foreground">{aiAnalysis.name || "-"}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-destructive bg-destructive/10 px-2 py-0.5 rounded">{t("pestName")}:</span>
-                  <span className="text-base font-normal italic text-muted-foreground">{aiAnalysis.pestScientificName || "-"}</span>
-                </div>
+              <div className="space-y-2">
+                <p><span className="font-bold text-primary">{t("cropName")}:</span> {aiAnalysis.cropName}</p>
+                <p><span className="font-bold text-primary">{t("cropScientificName")}:</span> {aiAnalysis.cropScientificName || "-"}</p>
+                <p><span className="font-bold text-destructive">{t("diseaseName")}:</span> {aiAnalysis.name || "-"}</p>
+                <p><span className="font-bold text-destructive">{t("pestName")}:</span> {aiAnalysis.pestScientificName || "-"}</p>
               </div>
-              <Badge 
-                variant={getUrgencyVariant(aiAnalysis.urgency)}
-                className="w-fit px-3 py-1.5 text-sm font-medium rounded-full mt-3"
-              >
-                <AlertTriangle className="h-4 w-4 mr-2" />
-                {aiAnalysis.urgency}
-              </Badge>
             </CardHeader>
             <CardContent className="space-y-6">
               <Tabs defaultValue="symptoms" className="w-full">
