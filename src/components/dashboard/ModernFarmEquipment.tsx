@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Cog, Droplets, Sprout, Tractor, Sun, Zap, ImageIcon, RefreshCw } from "lucide-react";
+import { Cog, Droplets, Sprout, Tractor, Sun, Zap, ImageIcon, RefreshCw, Scissors } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import EquipmentDetailDialog from "./EquipmentDetailDialog";
@@ -46,7 +46,8 @@ const categoryIcons: Record<string, any> = {
   soil_prep: Cog,
   planting: Sprout,
   solar: Sun,
-  general: Zap
+  general: Zap,
+  hand_tools: Scissors
 };
 
 const ModernFarmEquipment = () => {
