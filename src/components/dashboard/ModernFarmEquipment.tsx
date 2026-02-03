@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Cog, Droplets, Sprout, Tractor, Sun, Zap, ImageIcon, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
-
+import smartTractorImg from "@/assets/smart-tractor-gps.webp";
 interface Equipment {
   id: string;
   name: string;
@@ -135,9 +135,9 @@ const ModernFarmEquipment = () => {
               >
                 {/* Image Section */}
                 <div className="relative h-36 bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center">
-                  {item.image_url ? (
+                  {item.image_url || item.name === 'Smart Tractor with GPS' ? (
                     <img
-                      src={item.image_url}
+                      src={item.name === 'Smart Tractor with GPS' ? smartTractorImg : item.image_url!}
                       alt={item.name}
                       className="w-full h-full object-cover"
                     />
