@@ -162,20 +162,30 @@ Be specific and provide actionable advice for Indian farmers.`;
       return '';
     };
 
-    // Parse content sections - extract full paragraphs until next section
+    // Parse content sections - extract content for one section only, stopping at next section header
     const parseContentSection = (text: string, section: string): string => {
-      const patterns = [
-        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\n\\*\\*[A-Z]|$)`, 'i'),
-        new RegExp(`${section}:?\\s*([\\s\\S]*?)(?=\\n\\n[A-Z][a-z]+:|$)`, 'i'),
-        new RegExp(`\\d+\\.\\s*\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\d+\\.|$)`, 'i')
-      ];
+      // Define all possible section headers to stop at
+      const nextSections = [
+        'Crop Name', 'Crop Scientific Name', 'Disease/Pest Name', 'Pest Scientific Name',
+        'Symptoms', 'Symptoms & Cause', 'Chemical Treatment', 'Organic Treatment', 
+        'Prevention', 'Life Cycle', 'Lifecycle', 'Urgency'
+      ].filter(s => s.toLowerCase() !== section.toLowerCase());
       
-      for (const regex of patterns) {
-        const match = text.match(regex);
-        if (match && match[1]) {
-          let content = match[1].trim().replace(/\*\*$/g, '').trim();
-          if (content.length > 5) return content;
-        }
+      // Build stop pattern from all other section headers
+      const stopPattern = nextSections.map(s => `\\*\\*${s}\\*\\*`).join('|');
+      
+      // Pattern to match this section's content until the next section header
+      const regex = new RegExp(
+        `\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=(?:${stopPattern})|$)`,
+        'i'
+      );
+      
+      const match = text.match(regex);
+      if (match && match[1]) {
+        let content = match[1].trim();
+        // Remove trailing asterisks, newlines, and numbers that might be part of next section
+        content = content.replace(/\*+\s*$/g, '').replace(/\n+\d+\.\s*$/g, '').trim();
+        if (content.length > 5) return content;
       }
       return '';
     };
@@ -432,22 +442,30 @@ Provide your analysis in ${targetLanguage} language using EXACTLY this format:
       return '';
     };
 
-    // For detailed content sections, extract until the next major section
+    // For detailed content sections, extract content for one section only, stopping at next section header
     const parseContentSection = (text: string, section: string): string => {
-      const patterns = [
-        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\n\\*\\*[A-Z]|$)`, 'i'),
-        new RegExp(`\\*\\*${section}\\*\\*\\s+([\\s\\S]*?)(?=\\n\\n\\*\\*[A-Z]|$)`, 'i'),
-        new RegExp(`${section}:?\\s*([\\s\\S]*?)(?=\\n\\n[A-Z][a-z]+:|$)`, 'i')
-      ];
+      // Define all possible section headers to stop at
+      const nextSections = [
+        'Crop Name', 'Crop Scientific Name', 'Disease/Pest Name', 'Pest Scientific Name',
+        'Symptoms', 'Symptoms & Cause', 'Chemical Treatment', 'Organic Treatment', 
+        'Prevention', 'Life Cycle', 'Lifecycle', 'Urgency'
+      ].filter(s => s.toLowerCase() !== section.toLowerCase());
       
-      for (const regex of patterns) {
-        const match = text.match(regex);
-        if (match && match[1]) {
-          let content = match[1].trim();
-          // Clean up trailing asterisks
-          content = content.replace(/\*\*$/g, '').trim();
-          if (content.length > 5) return content;
-        }
+      // Build stop pattern from all other section headers
+      const stopPattern = nextSections.map(s => `\\*\\*${s}\\*\\*`).join('|');
+      
+      // Pattern to match this section's content until the next section header
+      const regex = new RegExp(
+        `\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=(?:${stopPattern})|$)`,
+        'i'
+      );
+      
+      const match = text.match(regex);
+      if (match && match[1]) {
+        let content = match[1].trim();
+        // Remove trailing asterisks, newlines, and numbers that might be part of next section
+        content = content.replace(/\*+\s*$/g, '').replace(/\n+\d+\.\s*$/g, '').trim();
+        if (content.length > 5) return content;
       }
       return '';
     };
