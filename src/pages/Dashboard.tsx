@@ -5,7 +5,6 @@ import { User } from "@supabase/supabase-js";
 import { useToast } from "@/hooks/use-toast";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import FarmCarousel from "@/components/dashboard/FarmCarousel";
-import QuickStats from "@/components/dashboard/QuickStats";
 import WeatherAdvisory from "@/components/dashboard/WeatherAdvisory";
 import WeatherForecast from "@/components/dashboard/WeatherForecast";
 import MarketPrices from "@/components/dashboard/MarketPrices";
@@ -76,8 +75,6 @@ const Dashboard = () => {
       
       <main className="container mx-auto px-4 py-8 space-y-8">
         <FarmCarousel />
-        <QuickStats />
-        
         <div className="grid lg:grid-cols-2 gap-8">
           <WeatherAdvisory />
           <MarketPrices />
