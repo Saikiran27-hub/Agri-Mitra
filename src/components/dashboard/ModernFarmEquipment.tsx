@@ -7,6 +7,8 @@ import { Cog, Droplets, Sprout, Tractor, Sun, Zap, ImageIcon, RefreshCw } from "
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import smartTractorImg from "@/assets/smart-tractor-gps.webp";
+import droneSprayerImg from "@/assets/drone-sprayer.jpg";
+import combineHarvesterImg from "@/assets/combine-harvester.jpg";
 interface Equipment {
   id: string;
   name: string;
@@ -135,9 +137,14 @@ const ModernFarmEquipment = () => {
               >
                 {/* Image Section */}
                 <div className="relative h-36 bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center">
-                  {item.image_url || item.name === 'Smart Tractor with GPS' ? (
+                  {item.image_url || item.name === 'Smart Tractor with GPS' || item.name === 'Drone Sprayer' || item.name === 'Combine Harvester' ? (
                     <img
-                      src={item.name === 'Smart Tractor with GPS' ? smartTractorImg : item.image_url!}
+                      src={
+                        item.name === 'Smart Tractor with GPS' ? smartTractorImg :
+                        item.name === 'Drone Sprayer' ? droneSprayerImg :
+                        item.name === 'Combine Harvester' ? combineHarvesterImg :
+                        item.image_url!
+                      }
                       alt={item.name}
                       className="w-full h-full object-cover"
                     />
