@@ -142,34 +142,55 @@ Be specific and provide actionable advice for Indian farmers.`;
       return null;
     }
 
-    // Parse the response
-    const parseSection = (text: string, section: string): string => {
+    // Parse simple name fields - extract only the name, not descriptions
+    const parseNameField = (text: string, section: string): string => {
       const patterns = [
-        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\*\\*[A-Z]|$)`, 'i'),
-        new RegExp(`${section}:?\\s*([\\s\\S]*?)(?=\\n[A-Z][a-z]+:|$)`, 'i'),
+        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([^\\n*]+)`, 'i'),
+        new RegExp(`${section}:?\\s*([^\\n]+)`, 'i'),
+        new RegExp(`\\d+\\.\\s*\\*\\*${section}\\*\\*:?\\s*([^\\n*]+)`, 'i')
+      ];
+      
+      for (const regex of patterns) {
+        const match = text.match(regex);
+        if (match && match[1]) {
+          let content = match[1].trim();
+          content = content.replace(/^\[|\]$/g, '').replace(/\*+/g, '').trim();
+          const firstPart = content.split(/\.\s|\n/)[0].trim();
+          if (firstPart.length > 2) return firstPart;
+        }
+      }
+      return '';
+    };
+
+    // Parse content sections - extract full paragraphs until next section
+    const parseContentSection = (text: string, section: string): string => {
+      const patterns = [
+        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\n\\*\\*[A-Z]|$)`, 'i'),
+        new RegExp(`${section}:?\\s*([\\s\\S]*?)(?=\\n\\n[A-Z][a-z]+:|$)`, 'i'),
         new RegExp(`\\d+\\.\\s*\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\d+\\.|$)`, 'i')
       ];
       
       for (const regex of patterns) {
         const match = text.match(regex);
         if (match && match[1]) {
-          return match[1].trim().replace(/\*\*$/g, '').trim();
+          let content = match[1].trim().replace(/\*\*$/g, '').trim();
+          if (content.length > 5) return content;
         }
       }
       return '';
     };
 
     return {
-      cropName: parseSection(analysisText, 'Crop Name') || 'Unknown Crop',
-      cropScientificName: parseSection(analysisText, 'Crop Scientific Name') || '',
-      name: parseSection(analysisText, 'Disease/Pest Name') || parseSection(analysisText, 'Name') || 'Unidentified Issue',
-      pestScientificName: parseSection(analysisText, 'Pest Scientific Name') || '',
-      symptoms: parseSection(analysisText, 'Symptoms') || 'Unable to determine symptoms',
-      chemicalTreatment: parseSection(analysisText, 'Chemical Treatment') || 'Consult local agricultural expert',
-      organicTreatment: parseSection(analysisText, 'Organic Treatment') || 'Try neem oil spray',
-      prevention: parseSection(analysisText, 'Prevention') || 'Maintain good crop hygiene',
-      lifecycle: parseSection(analysisText, 'Life Cycle') || parseSection(analysisText, 'Lifecycle') || '',
-      urgency: parseSection(analysisText, 'Urgency') || 'Moderate',
+      cropName: parseNameField(analysisText, 'Crop Name') || 'Unknown Crop',
+      cropScientificName: parseNameField(analysisText, 'Crop Scientific Name') || '',
+      name: parseNameField(analysisText, 'Disease/Pest Name') || parseNameField(analysisText, 'Name') || 'Unidentified Issue',
+      pestScientificName: parseNameField(analysisText, 'Pest Scientific Name') || '',
+      symptoms: parseContentSection(analysisText, 'Symptoms') || 'Unable to determine symptoms',
+      chemicalTreatment: parseContentSection(analysisText, 'Chemical Treatment') || 'Consult local agricultural expert',
+      organicTreatment: parseContentSection(analysisText, 'Organic Treatment') || 'Try neem oil spray',
+      prevention: parseContentSection(analysisText, 'Prevention') || 'Maintain good crop hygiene',
+      lifecycle: parseContentSection(analysisText, 'Life Cycle') || parseContentSection(analysisText, 'Lifecycle') || '',
+      urgency: parseNameField(analysisText, 'Urgency') || 'Moderate',
       fullAnalysis: analysisText
     };
   } catch (error) {
@@ -389,19 +410,42 @@ Provide your analysis in ${targetLanguage} language using EXACTLY this format:
     const analysisText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to analyze image';
 
     // Parse the response to extract structured data
-    const parseSection = (text: string, section: string): string => {
+    // For simple name fields (first 4), extract only the first line/value
+    const parseNameField = (text: string, section: string): string => {
       const patterns = [
-        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\*\\*[A-Z]|$)`, 'i'),
-        new RegExp(`\\*\\*${section}\\*\\*\\s+([\\s\\S]*?)(?=\\n\\*\\*[A-Z]|$)`, 'i'),
-        new RegExp(`${section}:?\\s*([\\s\\S]*?)(?=\\n[A-Z][a-z]+:|$)`, 'i')
+        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([^\\n*]+)`, 'i'),
+        new RegExp(`${section}:?\\s*([^\\n]+)`, 'i'),
+        new RegExp(`\\d+\\.\\s*\\*\\*${section}\\*\\*:?\\s*([^\\n*]+)`, 'i')
       ];
       
       for (const regex of patterns) {
         const match = text.match(regex);
         if (match && match[1]) {
           let content = match[1].trim();
+          // Remove brackets, asterisks, and trailing punctuation
+          content = content.replace(/^\[|\]$/g, '').replace(/\*+/g, '').trim();
+          // Take only the first sentence or phrase (stop at period followed by space or newline)
+          const firstPart = content.split(/\.\s|\n/)[0].trim();
+          if (firstPart.length > 2) return firstPart;
+        }
+      }
+      return '';
+    };
+
+    // For detailed content sections, extract until the next major section
+    const parseContentSection = (text: string, section: string): string => {
+      const patterns = [
+        new RegExp(`\\*\\*${section}\\*\\*:?\\s*([\\s\\S]*?)(?=\\n\\n\\*\\*[A-Z]|$)`, 'i'),
+        new RegExp(`\\*\\*${section}\\*\\*\\s+([\\s\\S]*?)(?=\\n\\n\\*\\*[A-Z]|$)`, 'i'),
+        new RegExp(`${section}:?\\s*([\\s\\S]*?)(?=\\n\\n[A-Z][a-z]+:|$)`, 'i')
+      ];
+      
+      for (const regex of patterns) {
+        const match = text.match(regex);
+        if (match && match[1]) {
+          let content = match[1].trim();
+          // Clean up trailing asterisks
           content = content.replace(/\*\*$/g, '').trim();
-          content = content.replace(/^\[|\]$/g, '');
           if (content.length > 5) return content;
         }
       }
@@ -409,24 +453,26 @@ Provide your analysis in ${targetLanguage} language using EXACTLY this format:
     };
 
     const diseaseInfo = {
-      cropName: parseSection(analysisText, 'Crop Name') || 'Unknown Crop',
-      cropScientificName: parseSection(analysisText, 'Crop Scientific Name') || '',
-      name: parseSection(analysisText, 'Disease/Pest Name') || 
-            parseSection(analysisText, 'Name') || 
+      // Use parseNameField for simple name values - extracts ONLY the name, not descriptions
+      cropName: parseNameField(analysisText, 'Crop Name') || 'Unknown Crop',
+      cropScientificName: parseNameField(analysisText, 'Crop Scientific Name') || '',
+      name: parseNameField(analysisText, 'Disease/Pest Name') || 
+            parseNameField(analysisText, 'Name') || 
             'Unidentified Issue',
-      pestScientificName: parseSection(analysisText, 'Pest Scientific Name') || '',
-      symptoms: parseSection(analysisText, 'Symptoms & Cause') || 
-                parseSection(analysisText, 'Symptoms') || 
+      pestScientificName: parseNameField(analysisText, 'Pest Scientific Name') || '',
+      // Use parseContentSection for detailed content - extracts full paragraphs
+      symptoms: parseContentSection(analysisText, 'Symptoms & Cause') || 
+                parseContentSection(analysisText, 'Symptoms') || 
                 'Unable to determine symptoms from image',
-      chemicalTreatment: parseSection(analysisText, 'Chemical Treatment') || 
+      chemicalTreatment: parseContentSection(analysisText, 'Chemical Treatment') || 
                          'No chemical treatment recommendations available. Please consult a local agricultural expert.',
-      organicTreatment: parseSection(analysisText, 'Organic Treatment') || 
+      organicTreatment: parseContentSection(analysisText, 'Organic Treatment') || 
                         'No organic treatment recommendations available. Try neem oil spray or biological controls.',
-      prevention: parseSection(analysisText, 'Prevention') || 
+      prevention: parseContentSection(analysisText, 'Prevention') || 
                   'Maintain good crop hygiene, ensure proper spacing, and monitor regularly.',
-      lifecycle: parseSection(analysisText, 'Life Cycle') || 
-                 parseSection(analysisText, 'Lifecycle') || '',
-      urgency: parseSection(analysisText, 'Urgency') || 'Moderate',
+      lifecycle: parseContentSection(analysisText, 'Life Cycle') || 
+                 parseContentSection(analysisText, 'Lifecycle') || '',
+      urgency: parseNameField(analysisText, 'Urgency') || 'Moderate',
       fullAnalysis: analysisText
     };
 
