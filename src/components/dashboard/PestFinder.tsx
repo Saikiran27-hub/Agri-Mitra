@@ -465,10 +465,10 @@ const PestFinder = () => {
             <CardContent className="p-6 space-y-4">
               {/* Basic Info */}
               <div className="space-y-2">
-                <p><span className="font-bold text-primary">1. Crop Name:</span> {aiAnalysis.cropName}</p>
-                <p><span className="font-bold text-primary">2. Crop Scientific Name:</span> {aiAnalysis.cropScientificName || "-"}</p>
-                <p><span className="font-bold text-destructive">3. Disease/Pest Name:</span> {aiAnalysis.name || "-"}</p>
-                <p><span className="font-bold text-destructive">4. Pest Scientific Name:</span> {aiAnalysis.pestScientificName || "-"}</p>
+                <p><span className="font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">1. CROP NAME:</span> {aiAnalysis.cropName}</p>
+                <p><span className="font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">2. CROP SCIENTIFIC NAME:</span> {aiAnalysis.cropScientificName || "-"}</p>
+                <p><span className="font-bold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded">3. DISEASE NAME:</span> {aiAnalysis.name || "-"}</p>
+                <p><span className="font-bold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded">4. PEST NAME:</span> {aiAnalysis.pestScientificName || "-"}</p>
               </div>
 
               {/* Urgency Badge */}
@@ -477,45 +477,56 @@ const PestFinder = () => {
                 {aiAnalysis.urgency}
               </Badge>
 
-              {/* Symptoms & Cause */}
-              {aiAnalysis.symptoms && (
-                <div className="pt-4 border-t border-border">
+              {/* Tabbed Interface */}
+              <Tabs defaultValue="symptoms" className="w-full mt-4">
+                <TabsList className="grid w-full grid-cols-5 h-auto gap-1 bg-muted/50">
+                  <TabsTrigger value="symptoms" className="flex flex-col items-center gap-1 py-2 text-xs">
+                    <Leaf className="w-4 h-4" />
+                    <span>Symptoms</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="lifecycle" className="flex flex-col items-center gap-1 py-2 text-xs">
+                    <RefreshCcw className="w-4 h-4" />
+                    <span>Life Cycle</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="chemical" className="flex flex-col items-center gap-1 py-2 text-xs">
+                    <Droplets className="w-4 h-4" />
+                    <span>Chemical</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="organic" className="flex flex-col items-center gap-1 py-2 text-xs">
+                    <Leaf className="w-4 h-4" />
+                    <span>Organic</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="prevention" className="flex flex-col items-center gap-1 py-2 text-xs">
+                    <AlertTriangle className="w-4 h-4" />
+                    <span>Prevention</span>
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="symptoms" className="mt-4 p-4 bg-muted/20 rounded-lg">
                   <h5 className="font-semibold text-primary mb-2">{t("symptoms")} & Cause</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.symptoms}</p>
-                </div>
-              )}
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.symptoms || "No data available"}</p>
+                </TabsContent>
 
-              {/* Life Cycle - Below Symptoms */}
-              {aiAnalysis.lifecycle && (
-                <div className="pt-4 border-t border-border">
+                <TabsContent value="lifecycle" className="mt-4 p-4 bg-muted/20 rounded-lg">
                   <h5 className="font-semibold text-primary mb-2">Life Cycle</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.lifecycle}</p>
-                </div>
-              )}
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.lifecycle || "No data available"}</p>
+                </TabsContent>
 
-              {/* Chemical Treatment */}
-              {aiAnalysis.chemicalTreatment && (
-                <div className="pt-4 border-t border-border">
+                <TabsContent value="chemical" className="mt-4 p-4 bg-muted/20 rounded-lg">
                   <h5 className="font-semibold text-destructive mb-2">{t("chemical")}</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.chemicalTreatment}</p>
-                </div>
-              )}
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.chemicalTreatment || "No data available"}</p>
+                </TabsContent>
 
-              {/* Organic Treatment */}
-              {aiAnalysis.organicTreatment && (
-                <div className="pt-4 border-t border-border">
+                <TabsContent value="organic" className="mt-4 p-4 bg-muted/20 rounded-lg">
                   <h5 className="font-semibold text-secondary mb-2">{t("organic")}</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.organicTreatment}</p>
-                </div>
-              )}
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.organicTreatment || "No data available"}</p>
+                </TabsContent>
 
-              {/* Prevention */}
-              {aiAnalysis.prevention && (
-                <div className="pt-4 border-t border-border">
+                <TabsContent value="prevention" className="mt-4 p-4 bg-muted/20 rounded-lg">
                   <h5 className="font-semibold text-primary mb-2">{t("prevention")}</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.prevention}</p>
-                </div>
-              )}
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.prevention || "No data available"}</p>
+                </TabsContent>
+              </Tabs>
               
               <Button 
                 variant="outline" 
