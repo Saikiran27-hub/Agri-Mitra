@@ -4,7 +4,7 @@ import { Separator } from "@/components/ui/separator";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { 
   Cog, Droplets, Sprout, Tractor, Sun, Zap, 
-  CheckCircle2, IndianRupee, Wrench, Target, Lightbulb 
+  CheckCircle2, IndianRupee, Wrench, Target, Lightbulb, Scissors 
 } from "lucide-react";
 
 interface Equipment {
@@ -32,7 +32,8 @@ const categoryIcons: Record<string, any> = {
   soil_prep: Cog,
   planting: Sprout,
   solar: Sun,
-  general: Zap
+  general: Zap,
+  hand_tools: Scissors
 };
 
 // Detailed usage information for each equipment
@@ -146,6 +147,98 @@ const equipmentUsageDetails: Record<string, {
     bestFor: ['Vegetables, fruits, cotton', 'Water-scarce regions', 'Hilly terrain'],
     maintenance: ['Filter cleaning (weekly)', 'Flush laterals (monthly)', 'Check for clogged emitters', 'Pressure testing'],
     efficiency: 'Saves 40-70% water, increases yield 20-50%, enables fertigation'
+  },
+  // Hand Tools
+  'Hoe': {
+    primaryUse: 'Loosening soil surface and removing weeds from crop rows and garden beds.',
+    howToUse: [
+      'Hold handle firmly with both hands',
+      'Swing blade into soil at 45-degree angle',
+      'Pull towards you to break soil',
+      'Use chopping motion for weed removal',
+      'Work backwards to avoid stepping on loosened soil'
+    ],
+    bestFor: ['Weed control', 'Soil aeration', 'Creating furrows for planting'],
+    maintenance: ['Sharpen blade regularly', 'Oil wooden handle', 'Remove rust with wire brush', 'Store in dry place'],
+    efficiency: 'Covers 100-200 sq.m per hour, removes weeds at root level'
+  },
+  'Spade': {
+    primaryUse: 'Digging holes, turning soil, and transplanting plants with root balls.',
+    howToUse: [
+      'Place foot on blade shoulder',
+      'Push blade vertically into soil',
+      'Lever handle back to lift soil',
+      'Turn and place soil to the side',
+      'Repeat in overlapping pattern'
+    ],
+    bestFor: ['Bed preparation', 'Planting trees/shrubs', 'Digging compost pits'],
+    maintenance: ['Clean after each use', 'Sharpen blade edge', 'Tighten handle connection', 'Apply linseed oil to handle'],
+    efficiency: 'Digs 2-3 cubic meters per hour, essential for deep soil work'
+  },
+  'Sickle': {
+    primaryUse: 'Cutting and harvesting crops, grass, and fodder with curved blade action.',
+    howToUse: [
+      'Grip handle firmly in dominant hand',
+      'Gather crop stems with other hand',
+      'Swing blade in curved motion away from body',
+      'Cut at base of stems',
+      'Bundle cut material for collection'
+    ],
+    bestFor: ['Grain harvesting', 'Fodder cutting', 'Grass trimming around fields'],
+    maintenance: ['Sharpen blade before each use', 'Check handle tightness', 'Oil blade to prevent rust', 'Store with blade protected'],
+    efficiency: 'Harvests 50-100 kg fodder per hour, traditional yet effective'
+  },
+  'Rake': {
+    primaryUse: 'Leveling soil surface, collecting debris, and preparing seedbeds.',
+    howToUse: [
+      'Hold handle at comfortable height',
+      'Pull rake towards you in long strokes',
+      'Overlap strokes for even coverage',
+      'Use pushing motion for spreading',
+      'Collect debris into piles'
+    ],
+    bestFor: ['Seedbed preparation', 'Leaf collection', 'Spreading mulch evenly'],
+    maintenance: ['Clean tines after use', 'Replace broken tines', 'Check handle for cracks', 'Store hanging up'],
+    efficiency: 'Levels 200-300 sq.m per hour, essential for fine seedbeds'
+  },
+  'Hand Weeder': {
+    primaryUse: 'Precision removal of weeds between closely spaced plants without crop damage.',
+    howToUse: [
+      'Position tool close to weed base',
+      'Insert blade into soil beside weed',
+      'Lever to loosen weed roots',
+      'Pull weed out completely',
+      'Move systematically between rows'
+    ],
+    bestFor: ['Vegetable rows', 'Nursery beds', 'Between transplanted seedlings'],
+    maintenance: ['Clean blade after use', 'Sharpen periodically', 'Oil metal parts', 'Check handle grip'],
+    efficiency: 'Weeds 50-80 sq.m per hour, protects crop roots from damage'
+  },
+  'Pruning Shears': {
+    primaryUse: 'Cutting branches, trimming plants, and removing dead/diseased plant parts.',
+    howToUse: [
+      'Open blades fully before cutting',
+      'Position cutting blade close to stem',
+      'Make clean cut at 45-degree angle',
+      'Cut just above a bud or node',
+      'Disinfect between plants if disease present'
+    ],
+    bestFor: ['Fruit tree pruning', 'Rose care', 'Harvesting vegetables'],
+    maintenance: ['Clean and oil after each use', 'Sharpen blades regularly', 'Adjust blade tension', 'Replace worn springs'],
+    efficiency: 'Prunes 20-30 plants per hour, promotes healthy plant growth'
+  },
+  'Shovel': {
+    primaryUse: 'Moving loose materials like soil, sand, manure, and compost.',
+    howToUse: [
+      'Bend knees, not back when loading',
+      'Slide blade under material',
+      'Lift with legs, not back',
+      'Pivot body to unload',
+      'Maintain steady rhythm'
+    ],
+    bestFor: ['Loading/unloading materials', 'Mixing compost', 'Filling planting holes'],
+    maintenance: ['Clean after each use', 'Sharpen edge for cutting roots', 'Check handle for splinters', 'Store upright'],
+    efficiency: 'Moves 1-2 cubic meters per hour, essential for material handling'
   }
 };
 
