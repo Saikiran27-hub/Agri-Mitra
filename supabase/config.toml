@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.get-crop-details]
 verify_jwt = false
+
+[functions.update-schemes]
+verify_jwt = false

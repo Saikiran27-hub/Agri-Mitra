@@ -210,6 +210,13 @@ const translations: Record<Language, Record<string, string>> = {
     user: "User",
     welcomeFarmer: "Welcome, Farmer!",
     joinAgriMitra: "Join AgriMitra",
+    // Modern Farm Equipment
+    modernFarmEquipment: "Modern Farm Equipment",
+    modernEquipmentDesc: "Latest agricultural machinery and tools for efficient farming",
+    generateImage: "Generate Image",
+    generating: "Generating...",
+    lastUpdated: "Updated",
+    new: "NEW",
   },
   hi: {
     dashboard: "डैशबोर्ड",
@@ -403,6 +410,13 @@ const translations: Record<Language, Record<string, string>> = {
     copied: "कॉपी किया गया",
     userIdCopied: "उपयोगकर्ता आईडी क्लिपबोर्ड पर कॉपी की गई",
     user: "उपयोगकर्ता",
+    // Modern Farm Equipment
+    modernFarmEquipment: "आधुनिक कृषि उपकरण",
+    modernEquipmentDesc: "कुशल खेती के लिए नवीनतम कृषि मशीनरी और उपकरण",
+    generateImage: "छवि बनाएं",
+    generating: "बना रहा है...",
+    lastUpdated: "अपडेट किया गया",
+    new: "नया",
   },
   te: {
     dashboard: "డాష్‌బోర్డ్",
@@ -595,6 +609,13 @@ const translations: Record<Language, Record<string, string>> = {
     copied: "కాపీ చేయబడింది",
     userIdCopied: "వినియోగదారు ID క్లిప్‌బోర్డ్‌కు కాపీ చేయబడింది",
     user: "వినియోగదారు",
+    // Modern Farm Equipment
+    modernFarmEquipment: "ఆధునిక వ్యవసాయ పరికరాలు",
+    modernEquipmentDesc: "సమర్థవంతమైన వ్యవసాయం కోసం తాజా వ్యవసాయ యంత్రాలు మరియు సాధనాలు",
+    generateImage: "చిత్రాన్ని రూపొందించండి",
+    generating: "రూపొందిస్తోంది...",
+    lastUpdated: "నవీకరించబడింది",
+    new: "కొత్త",
   },
   ta: {
     dashboard: "டாஷ்போர்டு",
@@ -663,6 +684,13 @@ const translations: Record<Language, Record<string, string>> = {
     error: "பிழை",
     welcomeFarmer: "வரவேற்கிறோம், விவசாயி!",
     joinAgriMitra: "AgriMitra குடும்பத்தில் சேரவும்",
+    // Modern Farm Equipment
+    modernFarmEquipment: "நவீன விவசாய உபகரணங்கள்",
+    modernEquipmentDesc: "திறமையான விவசாயத்திற்கான சமீபத்திய விவசாய இயந்திரங்கள் மற்றும் கருவிகள்",
+    generateImage: "படத்தை உருவாக்கு",
+    generating: "உருவாக்குகிறது...",
+    lastUpdated: "புதுப்பிக்கப்பட்டது",
+    new: "புதியது",
   },
   mr: {
     dashboard: "डॅशबोर्ड",
@@ -731,6 +759,13 @@ const translations: Record<Language, Record<string, string>> = {
     error: "त्रुटी",
     welcomeFarmer: "परत स्वागत आहे, शेतकरी!",
     joinAgriMitra: "AgriMitra कुटुंबात सामील व्हा",
+    // Modern Farm Equipment
+    modernFarmEquipment: "आधुनिक शेती उपकरणे",
+    modernEquipmentDesc: "कार्यक्षम शेतीसाठी नवीनतम कृषी यंत्रे आणि साधने",
+    generateImage: "प्रतिमा तयार करा",
+    generating: "तयार करत आहे...",
+    lastUpdated: "अद्ययावत",
+    new: "नवीन",
   },
   kn: {
     dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
@@ -799,6 +834,13 @@ const translations: Record<Language, Record<string, string>> = {
     error: "ದೋಷ",
     welcomeFarmer: "ಮರಳಿ ಸ್ವಾಗತ, ರೈತ!",
     joinAgriMitra: "AgriMitra ಕುಟುಂಬವನ್ನು ಸೇರಿ",
+    // Modern Farm Equipment
+    modernFarmEquipment: "ಆಧುನಿಕ ಕೃಷಿ ಉಪಕರಣಗಳು",
+    modernEquipmentDesc: "ಪರಿಣಾಮಕಾರಿ ಕೃಷಿಗಾಗಿ ಇತ್ತೀಚಿನ ಕೃಷಿ ಯಂತ್ರೋಪಕರಣಗಳು ಮತ್ತು ಸಾಧನಗಳು",
+    generateImage: "ಚಿತ್ರವನ್ನು ರಚಿಸಿ",
+    generating: "ರಚಿಸಲಾಗುತ್ತಿದೆ...",
+    lastUpdated: "ನವೀಕರಿಸಲಾಗಿದೆ",
+    new: "ಹೊಸ",
   },
   bn: {
     dashboard: "ড্যাশবোর্ড",
@@ -867,6 +909,13 @@ const translations: Record<Language, Record<string, string>> = {
     error: "ত্রুটি",
     welcomeFarmer: "ফিরে আসার জন্য স্বাগতম, কৃষক!",
     joinAgriMitra: "AgriMitra পরিবারে যোগ দিন",
+    // Modern Farm Equipment
+    modernFarmEquipment: "আধুনিক কৃষি সরঞ্জাম",
+    modernEquipmentDesc: "দক্ষ কৃষির জন্য সর্বশেষ কৃষি যন্ত্রপাতি এবং সরঞ্জাম",
+    generateImage: "ছবি তৈরি করুন",
+    generating: "তৈরি হচ্ছে...",
+    lastUpdated: "আপডেট হয়েছে",
+    new: "নতুন",
   },
   or: {
     dashboard: "ଡ୍ୟାସବୋର୍ଡ",
@@ -933,6 +982,13 @@ const translations: Record<Language, Record<string, string>> = {
     passwordsDontMatch: "ପାସୱାର୍ଡ ମେଳ ଖାଉନାହିଁ",
     passwordTooShort: "ପାସୱାର୍ଡ ଅତିକମରେ 6 ଅକ୍ଷର ହେବା ଆବଶ୍ୟକ",
     error: "ତ୍ରୁଟି",
+    // Modern Farm Equipment
+    modernFarmEquipment: "ଆଧୁନିକ କୃଷି ଉପକରଣ",
+    modernEquipmentDesc: "ଦକ୍ଷ ଚାଷ ପାଇଁ ନୂତନତମ କୃଷି ଯନ୍ତ୍ରପାତି ଏବଂ ସାଧନ",
+    generateImage: "ଛବି ସୃଷ୍ଟି କରନ୍ତୁ",
+    generating: "ସୃଷ୍ଟି କରୁଛି...",
+    lastUpdated: "ଅପଡେଟ୍ ହୋଇଛି",
+    new: "ନୂଆ",
   },
   gu: {
     dashboard: "ડેશબોર્ડ",
@@ -1001,6 +1057,13 @@ const translations: Record<Language, Record<string, string>> = {
     error: "ભૂલ",
     welcomeFarmer: "પાછા આવવા બદલ સ્વાગત છે, ખેડૂત!",
     joinAgriMitra: "AgriMitra પરિવારમાં જોડાઓ",
+    // Modern Farm Equipment
+    modernFarmEquipment: "આધુનિક ખેતી સાધનો",
+    modernEquipmentDesc: "કાર્યક્ષમ ખેતી માટે નવીનતમ કૃષિ મશીનરી અને સાધનો",
+    generateImage: "છબી બનાવો",
+    generating: "બનાવી રહ્યા છે...",
+    lastUpdated: "અપડેટ કરેલ",
+    new: "નવું",
   },
   pa: {
     dashboard: "ਡੈਸ਼ਬੋਰਡ",
@@ -1069,6 +1132,13 @@ const translations: Record<Language, Record<string, string>> = {
     error: "ਗਲਤੀ",
     welcomeFarmer: "ਵਾਪਸ ਸੁਆਗਤ ਹੈ, ਕਿਸਾਨ!",
     joinAgriMitra: "AgriMitra ਪਰਿਵਾਰ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ",
+    // Modern Farm Equipment
+    modernFarmEquipment: "ਆਧੁਨਿਕ ਖੇਤੀ ਉਪਕਰਨ",
+    modernEquipmentDesc: "ਕੁਸ਼ਲ ਖੇਤੀ ਲਈ ਨਵੀਨਤਮ ਖੇਤੀ ਮਸ਼ੀਨਰੀ ਅਤੇ ਔਜ਼ਾਰ",
+    generateImage: "ਚਿੱਤਰ ਬਣਾਓ",
+    generating: "ਬਣਾ ਰਿਹਾ ਹੈ...",
+    lastUpdated: "ਅਪਡੇਟ ਕੀਤਾ",
+    new: "ਨਵਾਂ",
   },
   ml: {
     dashboard: "ഡാഷ്‌ബോർഡ്",
@@ -1137,6 +1207,13 @@ const translations: Record<Language, Record<string, string>> = {
     error: "പിശക്",
     welcomeFarmer: "തിരിച്ചുവരവ്, കർഷകൻ!",
     joinAgriMitra: "AgriMitra കുടുംബത്തിൽ ചേരുക",
+    // Modern Farm Equipment
+    modernFarmEquipment: "ആധുനിക കൃഷി ഉപകരണങ്ങൾ",
+    modernEquipmentDesc: "കാര്യക്ഷമമായ കൃഷിക്കായി ഏറ്റവും പുതിയ കാർഷിക യന്ത്രങ്ങളും ഉപകരണങ്ങളും",
+    generateImage: "ചിത്രം സൃഷ്ടിക്കുക",
+    generating: "സൃഷ്ടിക്കുന്നു...",
+    lastUpdated: "അപ്ഡേറ്റ് ചെയ്തു",
+    new: "പുതിയത്",
   },
 };
 
