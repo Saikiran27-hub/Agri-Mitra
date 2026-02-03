@@ -39,6 +39,12 @@ interface AIAnalysis {
   lifecycleImageUrl?: string;
 }
 
+interface LifecycleStepImage {
+  stepName: string;
+  imageUrl: string;
+  loading: boolean;
+}
+
 const PestFinder = () => {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -53,6 +59,8 @@ const PestFinder = () => {
   const [lifecycleImageUrl, setLifecycleImageUrl] = useState<string>('');
   const [pestImages, setPestImages] = useState<Record<string, string>>({});
   const [generatingImageFor, setGeneratingImageFor] = useState<string | null>(null);
+  const [lifecycleStepImages, setLifecycleStepImages] = useState<Record<string, string>>({});
+  const [generatingLifecycleStep, setGeneratingLifecycleStep] = useState<string | null>(null);
 
   const generatePestImage = async (pest: Pest) => {
     if (pestImages[pest.id] || generatingImageFor === pest.id) return;
@@ -75,6 +83,31 @@ const PestFinder = () => {
       console.error('Image generation error:', err);
     } finally {
       setGeneratingImageFor(null);
+    }
+  };
+
+  const generateLifecycleStepImage = async (stepName: string, pestName: string, pestScientificName: string) => {
+    const stepKey = `${pestName}_${stepName}`;
+    if (lifecycleStepImages[stepKey] || generatingLifecycleStep === stepKey) return;
+    
+    setGeneratingLifecycleStep(stepKey);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-lifecycle-image', {
+        body: { 
+          stepName,
+          pestName,
+          pestScientificName
+        }
+      });
+      
+      if (error) throw error;
+      if (data?.imageUrl) {
+        setLifecycleStepImages(prev => ({ ...prev, [stepKey]: data.imageUrl }));
+      }
+    } catch (err) {
+      console.error('Lifecycle image generation error:', err);
+    } finally {
+      setGeneratingLifecycleStep(null);
     }
   };
 
@@ -528,23 +561,57 @@ const PestFinder = () => {
                 <TabsContent value="lifecycle" className="mt-4 p-4 bg-muted/20 rounded-lg">
                   <h5 className="font-semibold text-primary mb-3">Life Cycle</h5>
                   {aiAnalysis.lifecycle ? (
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                       {aiAnalysis.lifecycle.split(/\n+/).filter(line => line.trim()).map((step, index) => {
                         const cleaned = step.replace(/^\*+\s*|\*+$/g, '').replace(/\*\*/g, '').trim();
                         const stepMatch = cleaned.match(/^([^:]+?)(?:\s*\([^)]+\))?:\s*(.+)$/);
-                        const stepTitle = stepMatch ? stepMatch[1].trim() : null;
+                        const stepTitle = stepMatch ? stepMatch[1].trim() : `Step ${index + 1}`;
                         const stepContent = stepMatch ? stepMatch[2].trim() : cleaned;
+                        const stepKey = `${aiAnalysis.name}_${stepTitle}`;
+                        const stepImage = lifecycleStepImages[stepKey];
+                        const isGenerating = generatingLifecycleStep === stepKey;
                         
                         return (
-                          <div key={index} className="flex gap-3 items-start">
-                            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">
-                              {index + 1}
-                            </div>
-                            <div className="flex-1 text-sm">
-                              {stepTitle && (
-                                <span className="font-semibold text-foreground">{stepTitle}: </span>
-                              )}
-                              <span className="text-muted-foreground">{stepContent}</span>
+                          <div key={index} className="border border-border/50 rounded-lg p-3 bg-background/50">
+                            <div className="flex gap-3 items-start">
+                              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">
+                                {index + 1}
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-sm mb-2">
+                                  <span className="font-semibold text-foreground">{stepTitle}: </span>
+                                  <span className="text-muted-foreground">{stepContent}</span>
+                                </p>
+                                
+                                {/* Lifecycle Step Image */}
+                                {stepImage ? (
+                                  <img 
+                                    src={stepImage} 
+                                    alt={`${stepTitle} stage`}
+                                    className="w-full max-w-xs h-32 object-cover rounded-lg border border-border/50 mt-2"
+                                  />
+                                ) : (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-2 h-8 text-xs"
+                                    disabled={isGenerating}
+                                    onClick={() => generateLifecycleStepImage(stepTitle, aiAnalysis.name, aiAnalysis.pestScientificName || '')}
+                                  >
+                                    {isGenerating ? (
+                                      <>
+                                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                        Generating...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Camera className="w-3 h-3 mr-1" />
+                                        Generate Image
+                                      </>
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         );

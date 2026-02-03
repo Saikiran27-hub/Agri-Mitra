@@ -65,6 +65,8 @@ const CropRecommendation = () => {
   const [selectedCrop, setSelectedCrop] = useState<CropDetails | null>(null);
   const [cropLoading, setCropLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [cropImages, setCropImages] = useState<Record<string, string>>({});
+  const [generatingImageFor, setGeneratingImageFor] = useState<string | null>(null);
 
   const getRecommendations = async () => {
     if (!state || !season || !soilType) {
@@ -174,6 +176,26 @@ const CropRecommendation = () => {
       setDialogOpen(false);
     } finally {
       setCropLoading(false);
+    }
+  };
+
+  const generateCropImage = async (cropName: string) => {
+    if (cropImages[cropName] || generatingImageFor === cropName) return;
+    
+    setGeneratingImageFor(cropName);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-crop-image', {
+        body: { cropName }
+      });
+      
+      if (error) throw error;
+      if (data?.imageUrl) {
+        setCropImages(prev => ({ ...prev, [cropName]: data.imageUrl }));
+      }
+    } catch (err) {
+      console.error('Crop image generation error:', err);
+    } finally {
+      setGeneratingImageFor(null);
     }
   };
 
@@ -298,41 +320,98 @@ const CropRecommendation = () => {
 
                   {/* Priority Crops */}
                   {rec.recommended_crops.priority && rec.recommended_crops.priority.length > 0 && (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       <h4 className="text-sm font-semibold text-primary">
                         🌟 {t("priorityCrops")}
                       </h4>
-                      <div className="flex flex-wrap gap-2">
-                        {rec.recommended_crops.priority.map((crop, idx) => (
-                          <Badge
-                            key={`${crop}-${idx}`}
-                            className="bg-gradient-to-r from-primary to-secondary text-primary-foreground cursor-pointer hover:opacity-80 transition-opacity"
-                            onClick={() => fetchCropDetails(crop)}
-                          >
-                            {crop}
-                          </Badge>
-                        ))}
+                      <div className="grid grid-cols-3 gap-3">
+                        {rec.recommended_crops.priority.map((crop, idx) => {
+                          const cropImage = cropImages[crop];
+                          const isGenerating = generatingImageFor === crop;
+                          
+                          return (
+                            <div
+                              key={`${crop}-${idx}`}
+                              className="relative group cursor-pointer rounded-lg border-2 border-primary/30 bg-gradient-to-br from-primary/10 to-secondary/10 p-2 hover:border-primary transition-all"
+                              onClick={() => fetchCropDetails(crop)}
+                            >
+                              {/* Crop Image */}
+                              <div className="aspect-square rounded-md overflow-hidden bg-muted/50 mb-2">
+                                {cropImage ? (
+                                  <img 
+                                    src={cropImage} 
+                                    alt={crop}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : isGenerating ? (
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                                  </div>
+                                ) : (
+                                  <div 
+                                    className="w-full h-full flex items-center justify-center bg-primary/5 hover:bg-primary/10 transition-colors"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      generateCropImage(crop);
+                                    }}
+                                  >
+                                    <Sprout className="w-8 h-8 text-primary/50" />
+                                  </div>
+                                )}
+                              </div>
+                              <p className="text-xs font-semibold text-center text-foreground truncate">{crop}</p>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
 
                   {/* All Recommended Crops */}
                   {rec.recommended_crops.crops && rec.recommended_crops.crops.length > 0 && (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       <h4 className="text-sm font-semibold">{t("otherSuitableCrops")}</h4>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="grid grid-cols-4 gap-2">
                         {rec.recommended_crops.crops
                           .filter((crop) => !rec.recommended_crops.priority?.includes(crop))
-                          .map((crop, idx) => (
-                            <Badge 
-                              key={`${crop}-${idx}`} 
-                              variant="outline"
-                              className="cursor-pointer hover:bg-muted transition-colors"
-                              onClick={() => fetchCropDetails(crop)}
-                            >
-                              {crop}
-                            </Badge>
-                          ))}
+                          .map((crop, idx) => {
+                            const cropImage = cropImages[crop];
+                            const isGenerating = generatingImageFor === crop;
+                            
+                            return (
+                              <div
+                                key={`${crop}-${idx}`}
+                                className="relative group cursor-pointer rounded-lg border border-border bg-background p-2 hover:border-primary/50 transition-all"
+                                onClick={() => fetchCropDetails(crop)}
+                              >
+                                {/* Crop Image */}
+                                <div className="aspect-square rounded-md overflow-hidden bg-muted/30 mb-1.5">
+                                  {cropImage ? (
+                                    <img 
+                                      src={cropImage} 
+                                      alt={crop}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : isGenerating ? (
+                                    <div className="w-full h-full flex items-center justify-center">
+                                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                                    </div>
+                                  ) : (
+                                    <div 
+                                      className="w-full h-full flex items-center justify-center hover:bg-muted/50 transition-colors"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        generateCropImage(crop);
+                                      }}
+                                    >
+                                      <Leaf className="w-5 h-5 text-muted-foreground/50" />
+                                    </div>
+                                  )}
+                                </div>
+                                <p className="text-xs text-center text-muted-foreground truncate">{crop}</p>
+                              </div>
+                            );
+                          })}
                       </div>
                     </div>
                   )}
