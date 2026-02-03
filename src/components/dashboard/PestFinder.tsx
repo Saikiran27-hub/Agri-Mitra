@@ -503,8 +503,26 @@ const PestFinder = () => {
                 </TabsList>
 
                 <TabsContent value="symptoms" className="mt-4 p-4 bg-muted/20 rounded-lg">
-                  <h5 className="font-semibold text-primary mb-2">{t("symptoms")} & Cause</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.symptoms || "No data available"}</p>
+                  <h5 className="font-semibold text-primary mb-3">{t("symptoms")} & Cause</h5>
+                  {aiAnalysis.symptoms ? (
+                    <div className="space-y-2">
+                      {aiAnalysis.symptoms.split(/\n+/).filter(line => line.trim()).map((line, index) => {
+                        const cleaned = line.replace(/^\*+\s*|\*+$/g, '').replace(/\*\*/g, '').trim();
+                        const match = cleaned.match(/^([^:]+):\s*(.+)$/);
+                        if (match) {
+                          return (
+                            <p key={index} className="text-sm">
+                              <span className="font-semibold text-foreground">{match[1]}:</span>{' '}
+                              <span className="text-muted-foreground">{match[2]}</span>
+                            </p>
+                          );
+                        }
+                        return <p key={index} className="text-sm text-muted-foreground">{cleaned}</p>;
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="lifecycle" className="mt-4 p-4 bg-muted/20 rounded-lg">
@@ -512,17 +530,17 @@ const PestFinder = () => {
                   {aiAnalysis.lifecycle ? (
                     <div className="space-y-3">
                       {aiAnalysis.lifecycle.split(/\n+/).filter(line => line.trim()).map((step, index) => {
-                        // Parse step: look for pattern like "Stage Name (duration): description" or just content
-                        const stepMatch = step.match(/^([^:]+?)(?:\s*\([^)]+\))?:\s*(.+)$/);
-                        const stepTitle = stepMatch ? stepMatch[1].replace(/^\*+|\*+$/g, '').trim() : null;
-                        const stepContent = stepMatch ? stepMatch[2].trim() : step.replace(/^\*+|\*+$/g, '').trim();
+                        const cleaned = step.replace(/^\*+\s*|\*+$/g, '').replace(/\*\*/g, '').trim();
+                        const stepMatch = cleaned.match(/^([^:]+?)(?:\s*\([^)]+\))?:\s*(.+)$/);
+                        const stepTitle = stepMatch ? stepMatch[1].trim() : null;
+                        const stepContent = stepMatch ? stepMatch[2].trim() : cleaned;
                         
                         return (
                           <div key={index} className="flex gap-3 items-start">
                             <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">
                               {index + 1}
                             </div>
-                            <div className="flex-1">
+                            <div className="flex-1 text-sm">
                               {stepTitle && (
                                 <span className="font-semibold text-foreground">{stepTitle}: </span>
                               )}
@@ -538,18 +556,72 @@ const PestFinder = () => {
                 </TabsContent>
 
                 <TabsContent value="chemical" className="mt-4 p-4 bg-muted/20 rounded-lg">
-                  <h5 className="font-semibold text-destructive mb-2">{t("chemical")}</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.chemicalTreatment || "No data available"}</p>
+                  <h5 className="font-semibold text-destructive mb-3">{t("chemical")}</h5>
+                  {aiAnalysis.chemicalTreatment ? (
+                    <div className="space-y-2">
+                      {aiAnalysis.chemicalTreatment.split(/\n+/).filter(line => line.trim()).map((line, index) => {
+                        const cleaned = line.replace(/^\*+\s*|\*+$/g, '').replace(/\*\*/g, '').trim();
+                        const match = cleaned.match(/^([^:]+):\s*(.+)$/);
+                        if (match) {
+                          return (
+                            <p key={index} className="text-sm">
+                              <span className="font-semibold text-foreground">{match[1]}:</span>{' '}
+                              <span className="text-muted-foreground">{match[2]}</span>
+                            </p>
+                          );
+                        }
+                        return <p key={index} className="text-sm text-muted-foreground">{cleaned}</p>;
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="organic" className="mt-4 p-4 bg-muted/20 rounded-lg">
-                  <h5 className="font-semibold text-secondary mb-2">{t("organic")}</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.organicTreatment || "No data available"}</p>
+                  <h5 className="font-semibold text-secondary mb-3">{t("organic")}</h5>
+                  {aiAnalysis.organicTreatment ? (
+                    <div className="space-y-2">
+                      {aiAnalysis.organicTreatment.split(/\n+/).filter(line => line.trim()).map((line, index) => {
+                        const cleaned = line.replace(/^\*+\s*|\*+$/g, '').replace(/\*\*/g, '').trim();
+                        const match = cleaned.match(/^([^:]+):\s*(.+)$/);
+                        if (match) {
+                          return (
+                            <p key={index} className="text-sm">
+                              <span className="font-semibold text-foreground">{match[1]}:</span>{' '}
+                              <span className="text-muted-foreground">{match[2]}</span>
+                            </p>
+                          );
+                        }
+                        return <p key={index} className="text-sm text-muted-foreground">{cleaned}</p>;
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="prevention" className="mt-4 p-4 bg-muted/20 rounded-lg">
-                  <h5 className="font-semibold text-primary mb-2">{t("prevention")}</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.prevention || "No data available"}</p>
+                  <h5 className="font-semibold text-primary mb-3">{t("prevention")}</h5>
+                  {aiAnalysis.prevention ? (
+                    <div className="space-y-2">
+                      {aiAnalysis.prevention.split(/\n+/).filter(line => line.trim()).map((line, index) => {
+                        const cleaned = line.replace(/^\*+\s*|\*+$/g, '').replace(/\*\*/g, '').trim();
+                        const match = cleaned.match(/^([^:]+):\s*(.+)$/);
+                        if (match) {
+                          return (
+                            <p key={index} className="text-sm">
+                              <span className="font-semibold text-foreground">{match[1]}:</span>{' '}
+                              <span className="text-muted-foreground">{match[2]}</span>
+                            </p>
+                          );
+                        }
+                        return <p key={index} className="text-sm text-muted-foreground">{cleaned}</p>;
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  )}
                 </TabsContent>
               </Tabs>
               
