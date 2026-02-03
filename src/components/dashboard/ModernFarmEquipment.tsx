@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Cog, Droplets, Sprout, Tractor, Sun, Zap, ImageIcon, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
+import EquipmentDetailDialog from "./EquipmentDetailDialog";
 import smartTractorImg from "@/assets/smart-tractor-gps.webp";
 import droneSprayerImg from "@/assets/drone-sprayer.jpg";
 import combineHarvesterImg from "@/assets/combine-harvester.jpg";
@@ -26,6 +27,7 @@ const equipmentImages: Record<string, string> = {
   'Laser Land Leveler': laserLandLevelerImg,
   'Drip Irrigation System': dripIrrigationImg,
 };
+
 interface Equipment {
   id: string;
   name: string;
@@ -52,6 +54,8 @@ const ModernFarmEquipment = () => {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [loading, setLoading] = useState(true);
   const [generatingImage, setGeneratingImage] = useState<string | null>(null);
+  const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const fetchEquipment = async () => {
     setLoading(true);
@@ -147,10 +151,15 @@ const ModernFarmEquipment = () => {
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
           {equipment.map((item) => {
             const Icon = categoryIcons[item.category] || Cog;
+            const handleCardClick = () => {
+              setSelectedEquipment(item);
+              setDialogOpen(true);
+            };
             return (
               <div
                 key={item.id}
-                className="flex flex-col rounded-lg bg-muted/50 hover:bg-muted transition-all duration-300 hover:scale-[1.02] overflow-hidden"
+                onClick={handleCardClick}
+                className="flex flex-col rounded-lg bg-muted/50 hover:bg-muted transition-all duration-300 hover:scale-[1.02] overflow-hidden cursor-pointer"
               >
                 {/* Image Section */}
                 <div className="relative h-36 bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center">
@@ -166,7 +175,10 @@ const ModernFarmEquipment = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => generateImage(item.id, item.name)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          generateImage(item.id, item.name);
+                        }}
                         disabled={generatingImage === item.id}
                         className="text-xs gap-1"
                       >
@@ -225,6 +237,14 @@ const ModernFarmEquipment = () => {
           })}
         </div>
       </CardContent>
+
+      {/* Equipment Detail Dialog */}
+      <EquipmentDetailDialog
+        equipment={selectedEquipment}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        equipmentImage={selectedEquipment ? equipmentImages[selectedEquipment.name] : undefined}
+      />
     </Card>
   );
 };
