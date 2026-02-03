@@ -462,11 +462,60 @@ const PestFinder = () => {
         {/* AI Analysis Results */}
         {aiAnalysis && (
           <Card className="bg-gradient-to-br from-background to-muted/20 shadow-lg">
-            <CardContent className="p-6 space-y-3">
-              <p><span className="font-bold text-primary">1. {t("cropName")}:</span> {aiAnalysis.cropName}</p>
-              <p><span className="font-bold text-primary">2. {t("cropScientificName")}:</span> {aiAnalysis.cropScientificName || "-"}</p>
-              <p><span className="font-bold text-destructive">3. {t("diseaseName")}:</span> {aiAnalysis.name || "-"}</p>
-              <p><span className="font-bold text-destructive">4. {t("pestName")}:</span> {aiAnalysis.pestScientificName || "-"}</p>
+            <CardContent className="p-6 space-y-4">
+              {/* Basic Info */}
+              <div className="space-y-2">
+                <p><span className="font-bold text-primary">1. Crop Name:</span> {aiAnalysis.cropName}</p>
+                <p><span className="font-bold text-primary">2. Crop Scientific Name:</span> {aiAnalysis.cropScientificName || "-"}</p>
+                <p><span className="font-bold text-destructive">3. Disease/Pest Name:</span> {aiAnalysis.name || "-"}</p>
+                <p><span className="font-bold text-destructive">4. Pest Scientific Name:</span> {aiAnalysis.pestScientificName || "-"}</p>
+              </div>
+
+              {/* Urgency Badge */}
+              <Badge variant={getUrgencyVariant(aiAnalysis.urgency)} className="text-sm">
+                <AlertTriangle className="w-4 h-4 mr-1" />
+                {aiAnalysis.urgency}
+              </Badge>
+
+              {/* Symptoms & Cause */}
+              {aiAnalysis.symptoms && (
+                <div className="pt-4 border-t border-border">
+                  <h5 className="font-semibold text-primary mb-2">{t("symptoms")} & Cause</h5>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.symptoms}</p>
+                </div>
+              )}
+
+              {/* Life Cycle - Below Symptoms */}
+              {aiAnalysis.lifecycle && (
+                <div className="pt-4 border-t border-border">
+                  <h5 className="font-semibold text-primary mb-2">Life Cycle</h5>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.lifecycle}</p>
+                </div>
+              )}
+
+              {/* Chemical Treatment */}
+              {aiAnalysis.chemicalTreatment && (
+                <div className="pt-4 border-t border-border">
+                  <h5 className="font-semibold text-destructive mb-2">{t("chemical")}</h5>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.chemicalTreatment}</p>
+                </div>
+              )}
+
+              {/* Organic Treatment */}
+              {aiAnalysis.organicTreatment && (
+                <div className="pt-4 border-t border-border">
+                  <h5 className="font-semibold text-secondary mb-2">{t("organic")}</h5>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.organicTreatment}</p>
+                </div>
+              )}
+
+              {/* Prevention */}
+              {aiAnalysis.prevention && (
+                <div className="pt-4 border-t border-border">
+                  <h5 className="font-semibold text-primary mb-2">{t("prevention")}</h5>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.prevention}</p>
+                </div>
+              )}
               
               <Button 
                 variant="outline" 
