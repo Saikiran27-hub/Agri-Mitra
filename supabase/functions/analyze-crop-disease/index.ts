@@ -183,8 +183,12 @@ Be specific and provide actionable advice for Indian farmers.`;
       const match = text.match(regex);
       if (match && match[1]) {
         let content = match[1].trim();
-        // Remove trailing asterisks, newlines, and numbers that might be part of next section
-        content = content.replace(/\*+\s*$/g, '').replace(/\n+\d+\.\s*$/g, '').trim();
+        // Remove all asterisks and clean up formatting
+        content = content
+          .replace(/\*\*/g, '')  // Remove all double asterisks
+          .replace(/\*/g, '')    // Remove single asterisks
+          .replace(/\n+\d+\.\s*$/g, '')  // Remove trailing numbers
+          .trim();
         if (content.length > 5) return content;
       }
       return '';
@@ -463,8 +467,12 @@ Provide your analysis in ${targetLanguage} language using EXACTLY this format:
       const match = text.match(regex);
       if (match && match[1]) {
         let content = match[1].trim();
-        // Remove trailing asterisks, newlines, and numbers that might be part of next section
-        content = content.replace(/\*+\s*$/g, '').replace(/\n+\d+\.\s*$/g, '').trim();
+        // Remove all asterisks and clean up formatting
+        content = content
+          .replace(/\*\*/g, '')  // Remove all double asterisks
+          .replace(/\*/g, '')    // Remove single asterisks
+          .replace(/\n+\d+\.\s*$/g, '')  // Remove trailing numbers
+          .trim();
         if (content.length > 5) return content;
       }
       return '';

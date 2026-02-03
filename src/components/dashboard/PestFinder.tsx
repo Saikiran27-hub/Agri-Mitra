@@ -508,8 +508,33 @@ const PestFinder = () => {
                 </TabsContent>
 
                 <TabsContent value="lifecycle" className="mt-4 p-4 bg-muted/20 rounded-lg">
-                  <h5 className="font-semibold text-primary mb-2">Life Cycle</h5>
-                  <p className="text-sm text-muted-foreground whitespace-pre-line">{aiAnalysis.lifecycle || "No data available"}</p>
+                  <h5 className="font-semibold text-primary mb-3">Life Cycle</h5>
+                  {aiAnalysis.lifecycle ? (
+                    <div className="space-y-3">
+                      {aiAnalysis.lifecycle.split(/\n+/).filter(line => line.trim()).map((step, index) => {
+                        // Parse step: look for pattern like "Stage Name (duration): description" or just content
+                        const stepMatch = step.match(/^([^:]+?)(?:\s*\([^)]+\))?:\s*(.+)$/);
+                        const stepTitle = stepMatch ? stepMatch[1].replace(/^\*+|\*+$/g, '').trim() : null;
+                        const stepContent = stepMatch ? stepMatch[2].trim() : step.replace(/^\*+|\*+$/g, '').trim();
+                        
+                        return (
+                          <div key={index} className="flex gap-3 items-start">
+                            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">
+                              {index + 1}
+                            </div>
+                            <div className="flex-1">
+                              {stepTitle && (
+                                <span className="font-semibold text-foreground">{stepTitle}: </span>
+                              )}
+                              <span className="text-muted-foreground">{stepContent}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="chemical" className="mt-4 p-4 bg-muted/20 rounded-lg">
