@@ -188,6 +188,39 @@ export type Database = {
           },
         ]
       }
+      government_schemes: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          is_new: boolean
+          last_updated: string
+          link: string
+          name: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description: string
+          id?: string
+          is_new?: boolean
+          last_updated?: string
+          link: string
+          name: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          is_new?: boolean
+          last_updated?: string
+          link?: string
+          name?: string
+        }
+        Relationships: []
+      }
       market_prices: {
         Row: {
           created_at: string | null
@@ -215,6 +248,39 @@ export type Database = {
           location?: string
           price_per_quintal?: number
           trend?: string | null
+        }
+        Relationships: []
+      }
+      modern_farm_equipment: {
+        Row: {
+          benefits: string[] | null
+          category: string
+          created_at: string
+          description: string
+          id: string
+          image_url: string | null
+          name: string
+          price_range: string | null
+        }
+        Insert: {
+          benefits?: string[] | null
+          category?: string
+          created_at?: string
+          description: string
+          id?: string
+          image_url?: string | null
+          name: string
+          price_range?: string | null
+        }
+        Update: {
+          benefits?: string[] | null
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          name?: string
+          price_range?: string | null
         }
         Relationships: []
       }

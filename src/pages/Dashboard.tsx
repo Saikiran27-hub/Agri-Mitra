@@ -12,6 +12,7 @@ import MarketPrices from "@/components/dashboard/MarketPrices";
 import GovernmentSchemes from "@/components/dashboard/GovernmentSchemes";
 import PestFinder from "@/components/dashboard/PestFinder";
 import CropRecommendation from "@/components/dashboard/CropRecommendation";
+import ModernFarmEquipment from "@/components/dashboard/ModernFarmEquipment";
 import { Loader2 } from "lucide-react";
 
 const Dashboard = () => {
@@ -85,6 +86,8 @@ const Dashboard = () => {
         <WeatherForecast />
 
         <GovernmentSchemes />
+
+        <ModernFarmEquipment />
 
         <div className="grid lg:grid-cols-2 gap-8">
           <PestFinder />

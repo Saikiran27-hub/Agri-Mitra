@@ -1,97 +1,157 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, IndianRupee, Sprout, Tractor } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ExternalLink, IndianRupee, Sprout, Tractor, Sun, Droplets, Leaf, Building2, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Scheme {
+  id: string;
   name: string;
   description: string;
   link: string;
-  icon: any;
+  category: string;
+  is_new: boolean;
+  last_updated: string;
 }
+
+const categoryIcons: Record<string, any> = {
+  income: IndianRupee,
+  insurance: Building2,
+  credit: IndianRupee,
+  equipment: Tractor,
+  soil: Leaf,
+  organic: Sprout,
+  pension: IndianRupee,
+  infrastructure: Building2,
+  allied: Sprout,
+  development: Tractor,
+  solar: Sun,
+  irrigation: Droplets,
+  general: Sprout
+};
 
 const GovernmentSchemes = () => {
   const { t } = useLanguage();
   const { addNotification } = useNotifications();
-  
-  const schemes: Scheme[] = [
-    {
-      name: "PM-KISAN",
-      description: "Direct income support of ₹6000/year to farmers",
-      link: "https://pmkisan.gov.in/",
-      icon: IndianRupee
-    },
-    {
-      name: "Pradhan Mantri Fasal Bima Yojana",
-      description: "Crop insurance scheme for farmers against natural calamities",
-      link: "https://pmfby.gov.in/",
-      icon: Sprout
-    },
-    {
-      name: "Kisan Credit Card (KCC)",
-      description: "Provides adequate credit to farmers for cultivation needs",
-      link: "https://www.india.gov.in/spotlight/kisan-credit-card-kcc",
-      icon: IndianRupee
-    },
-    {
-      name: "Sub-Mission on Agricultural Mechanization",
-      description: "Financial assistance for farm mechanization",
-      link: "https://agricoop.nic.in/en/SMAM",
-      icon: Tractor
-    },
-    {
-      name: "Soil Health Card Scheme",
-      description: "Free soil testing and nutrient management recommendations",
-      link: "https://soilhealth.dac.gov.in/",
-      icon: Sprout
-    },
-    {
-      name: "Paramparagat Krishi Vikas Yojana",
-      description: "Support for organic farming practices",
-      link: "https://pgsindia-ncof.gov.in/",
-      icon: Sprout
-    }
-  ];
+  const [schemes, setSchemes] = useState<Scheme[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  // Add notifications for schemes on component mount
+  const fetchSchemes = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('government_schemes')
+        .select('*')
+        .order('is_new', { ascending: false })
+        .order('last_updated', { ascending: false });
+
+      if (error) throw error;
+      
+      setSchemes(data || []);
+      setLastUpdated(new Date());
+
+      // Check for new schemes and notify
+      const notifiedSchemes = localStorage.getItem("notified-schemes");
+      const notifiedList = notifiedSchemes ? JSON.parse(notifiedSchemes) : [];
+      
+      (data || []).forEach(scheme => {
+        if (!notifiedList.includes(scheme.id)) {
+          addNotification({
+            title: t("newScheme"),
+            message: `${scheme.name} - ${scheme.description}`,
+            type: "scheme"
+          });
+          notifiedList.push(scheme.id);
+        }
+      });
+      
+      localStorage.setItem("notified-schemes", JSON.stringify(notifiedList));
+    } catch (error) {
+      console.error("Error fetching schemes:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch on mount and set up daily refresh
   useEffect(() => {
-    const notifiedSchemes = localStorage.getItem("notified-schemes");
-    const notifiedList = notifiedSchemes ? JSON.parse(notifiedSchemes) : [];
-    
-    schemes.forEach(scheme => {
-      if (!notifiedList.includes(scheme.name)) {
-        addNotification({
-          title: "New Government Scheme Available",
-          message: `${scheme.name} - ${scheme.description}`,
-          type: "scheme"
-        });
-        notifiedList.push(scheme.name);
+    fetchSchemes();
+
+    // Check if we need to refresh (every 24 hours)
+    const checkAndRefresh = () => {
+      const lastFetch = localStorage.getItem("schemes-last-fetch");
+      const now = new Date().getTime();
+      
+      if (!lastFetch || now - parseInt(lastFetch) > 24 * 60 * 60 * 1000) {
+        // Trigger the update edge function
+        supabase.functions.invoke('update-schemes').then(() => {
+          localStorage.setItem("schemes-last-fetch", now.toString());
+          fetchSchemes();
+        }).catch(console.error);
       }
-    });
-    
-    localStorage.setItem("notified-schemes", JSON.stringify(notifiedList));
+    };
+
+    checkAndRefresh();
+
+    // Set up interval for daily checks
+    const interval = setInterval(checkAndRefresh, 60 * 60 * 1000); // Check every hour
+
+    return () => clearInterval(interval);
   }, []);
+
+  if (loading) {
+    return (
+      <Card className="hover:shadow-lg transition-all duration-300">
+        <CardHeader>
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-4 w-72 mt-2" />
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-2 gap-4">
+            {[1, 2, 3, 4].map(i => (
+              <Skeleton key={i} className="h-32 rounded-lg" />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="hover:shadow-lg transition-all duration-300 animate-fade-in">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <IndianRupee className="w-5 h-5 text-secondary" />
-          {t("govSchemes")}
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <IndianRupee className="w-5 h-5 text-secondary" />
+            {t("govSchemes")}
+          </CardTitle>
+          {lastUpdated && (
+            <Badge variant="outline" className="text-xs flex items-center gap-1">
+              <RefreshCw className="w-3 h-3" />
+              {t("lastUpdated")}: {lastUpdated.toLocaleDateString()}
+            </Badge>
+          )}
+        </div>
         <CardDescription>{t("latestSchemes")}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid md:grid-cols-2 gap-4">
-          {schemes.map((scheme, index) => {
-            const Icon = scheme.icon;
+          {schemes.map((scheme) => {
+            const Icon = categoryIcons[scheme.category] || Sprout;
             return (
               <div
-                key={index}
-                className="flex flex-col gap-3 p-4 rounded-lg bg-muted/50 hover:bg-muted transition-all duration-300 hover:scale-[1.02]"
+                key={scheme.id}
+                className="flex flex-col gap-3 p-4 rounded-lg bg-muted/50 hover:bg-muted transition-all duration-300 hover:scale-[1.02] relative"
               >
+                {scheme.is_new && (
+                  <Badge className="absolute -top-2 -right-2 bg-green-500 hover:bg-green-600 text-[10px]">
+                    {t("new")}
+                  </Badge>
+                )}
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-primary/10">
                     <Icon className="w-5 h-5 text-primary" />
