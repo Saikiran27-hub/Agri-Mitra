@@ -39,11 +39,6 @@ interface AIAnalysis {
   lifecycleImageUrl?: string;
 }
 
-interface LifecycleStepImage {
-  stepName: string;
-  imageUrl: string;
-  loading: boolean;
-}
 
 const PestFinder = () => {
   const { t } = useLanguage();
@@ -59,8 +54,8 @@ const PestFinder = () => {
   const [lifecycleImageUrl, setLifecycleImageUrl] = useState<string>('');
   const [pestImages, setPestImages] = useState<Record<string, string>>({});
   const [generatingImageFor, setGeneratingImageFor] = useState<string | null>(null);
-  const [lifecycleStepImages, setLifecycleStepImages] = useState<Record<string, string>>({});
-  const [generatingLifecycleStep, setGeneratingLifecycleStep] = useState<string | null>(null);
+  const [completeLifecycleImage, setCompleteLifecycleImage] = useState<string>('');
+  const [generatingLifecycleImage, setGeneratingLifecycleImage] = useState(false);
 
   const generatePestImage = async (pest: Pest) => {
     if (pestImages[pest.id] || generatingImageFor === pest.id) return;
@@ -86,15 +81,14 @@ const PestFinder = () => {
     }
   };
 
-  const generateLifecycleStepImage = async (stepName: string, pestName: string, pestScientificName: string) => {
-    const stepKey = `${pestName}_${stepName}`;
-    if (lifecycleStepImages[stepKey] || generatingLifecycleStep === stepKey) return;
+  const generateCompleteLifecycleImage = async (pestName: string, pestScientificName: string) => {
+    if (completeLifecycleImage || generatingLifecycleImage) return;
     
-    setGeneratingLifecycleStep(stepKey);
+    setGeneratingLifecycleImage(true);
     try {
       const { data, error } = await supabase.functions.invoke('generate-lifecycle-image', {
         body: { 
-          stepName,
+          stepName: 'complete',
           pestName,
           pestScientificName
         }
@@ -102,12 +96,12 @@ const PestFinder = () => {
       
       if (error) throw error;
       if (data?.imageUrl) {
-        setLifecycleStepImages(prev => ({ ...prev, [stepKey]: data.imageUrl }));
+        setCompleteLifecycleImage(data.imageUrl);
       }
     } catch (err) {
       console.error('Lifecycle image generation error:', err);
     } finally {
-      setGeneratingLifecycleStep(null);
+      setGeneratingLifecycleImage(false);
     }
   };
 
@@ -562,56 +556,51 @@ const PestFinder = () => {
                   <h5 className="font-semibold text-primary mb-3">Life Cycle</h5>
                   {aiAnalysis.lifecycle ? (
                     <div className="space-y-4">
+                      {/* Complete Lifecycle Diagram Image */}
+                      <div className="mb-4">
+                        {completeLifecycleImage ? (
+                          <img 
+                            src={completeLifecycleImage} 
+                            alt={`${aiAnalysis.name} complete lifecycle`}
+                            className="w-full max-h-64 object-contain rounded-lg border border-border bg-background"
+                          />
+                        ) : (
+                          <Button
+                            variant="outline"
+                            className="w-full h-20 border-dashed"
+                            disabled={generatingLifecycleImage}
+                            onClick={() => generateCompleteLifecycleImage(aiAnalysis.name, aiAnalysis.pestScientificName || '')}
+                          >
+                            {generatingLifecycleImage ? (
+                              <>
+                                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                                Generating Lifecycle Diagram...
+                              </>
+                            ) : (
+                              <>
+                                <RefreshCcw className="w-5 h-5 mr-2" />
+                                Generate Complete Lifecycle Diagram
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Step by Step Details */}
                       {aiAnalysis.lifecycle.split(/\n+/).filter(line => line.trim()).map((step, index) => {
                         const cleaned = step.replace(/^\*+\s*|\*+$/g, '').replace(/\*\*/g, '').trim();
                         const stepMatch = cleaned.match(/^([^:]+?)(?:\s*\([^)]+\))?:\s*(.+)$/);
                         const stepTitle = stepMatch ? stepMatch[1].trim() : `Step ${index + 1}`;
                         const stepContent = stepMatch ? stepMatch[2].trim() : cleaned;
-                        const stepKey = `${aiAnalysis.name}_${stepTitle}`;
-                        const stepImage = lifecycleStepImages[stepKey];
-                        const isGenerating = generatingLifecycleStep === stepKey;
                         
                         return (
-                          <div key={index} className="border border-border/50 rounded-lg p-3 bg-background/50">
-                            <div className="flex gap-3 items-start">
-                              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">
-                                {index + 1}
-                              </div>
-                              <div className="flex-1">
-                                <p className="text-sm mb-2">
-                                  <span className="font-semibold text-foreground">{stepTitle}: </span>
-                                  <span className="text-muted-foreground">{stepContent}</span>
-                                </p>
-                                
-                                {/* Lifecycle Step Image */}
-                                {stepImage ? (
-                                  <img 
-                                    src={stepImage} 
-                                    alt={`${stepTitle} stage`}
-                                    className="w-full max-w-xs h-32 object-cover rounded-lg border border-border/50 mt-2"
-                                  />
-                                ) : (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="mt-2 h-8 text-xs"
-                                    disabled={isGenerating}
-                                    onClick={() => generateLifecycleStepImage(stepTitle, aiAnalysis.name, aiAnalysis.pestScientificName || '')}
-                                  >
-                                    {isGenerating ? (
-                                      <>
-                                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                                        Generating...
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Camera className="w-3 h-3 mr-1" />
-                                        Generate Image
-                                      </>
-                                    )}
-                                  </Button>
-                                )}
-                              </div>
+                          <div key={index} className="flex gap-3 items-start">
+                            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold">
+                              {index + 1}
+                            </div>
+                            <div className="flex-1 text-sm">
+                              <span className="font-semibold text-foreground">{stepTitle}: </span>
+                              <span className="text-muted-foreground">{stepContent}</span>
                             </div>
                           </div>
                         );
@@ -700,6 +689,7 @@ const PestFinder = () => {
                   setUploadedImage(null);
                   setPestImageUrl('');
                   setLifecycleImageUrl('');
+                  setCompleteLifecycleImage('');
                 }}
               >
                 {t("analyzeNewImage")}

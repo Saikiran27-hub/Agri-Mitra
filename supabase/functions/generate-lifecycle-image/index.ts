@@ -36,10 +36,24 @@ serve(async (req) => {
 
     console.log(`Generating lifecycle image for: ${pestName} - ${stepName}`);
 
-    const imagePrompt = `Create a detailed scientific illustration of the ${stepName} stage of ${pestName}${pestScientificName ? ` (${pestScientificName})` : ''}. 
+    let imagePrompt: string;
+    
+    if (stepName === 'complete') {
+      // Generate complete lifecycle diagram
+      imagePrompt = `Create a detailed scientific lifecycle diagram of ${pestName}${pestScientificName ? ` (${pestScientificName})` : ''}.
+Show the COMPLETE life cycle in a circular flow diagram: Egg → Larva/Nymph → Pupa → Adult → Egg.
+Include arrows showing progression between all stages in a circular arrangement.
+Label each stage clearly with the stage name.
+Style: Educational scientific illustration, clean white background, detailed anatomical drawings of each stage, professional entomological reference chart.
+Show realistic representations of each life stage with size comparisons.
+High resolution, suitable for agricultural education and pest identification.`;
+    } else {
+      // Generate individual stage image
+      imagePrompt = `Create a detailed scientific illustration of the ${stepName} stage of ${pestName}${pestScientificName ? ` (${pestScientificName})` : ''}. 
 Show a realistic, educational diagram with anatomical details. 
 Style: Clean scientific illustration, white background, labeled parts, professional entomological reference quality.
 High resolution, detailed, suitable for agricultural education.`;
+    }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
