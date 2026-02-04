@@ -43,7 +43,7 @@ async function reverseGeocode(lat: number, lon: number): Promise<string> {
 
 // Helper: Fetch weather and forecast from Open-Meteo (free, no API key)
 async function fetchWeather(lat: number, lon: number) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=relativehumidity_2m,precipitation,windspeed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=auto&forecast_days=6`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=relativehumidity_2m,precipitation,windspeed_10m,temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode,sunrise,sunset&timezone=auto&forecast_days=8`;
   const response = await fetch(url);
   
   if (!response.ok) {
@@ -92,21 +92,25 @@ async function fetchWeather(lat: number, lon: number) {
   };
   const condition = codeMap[weatherCode] || "Unknown";
 
-  // Process 5-day forecast (skip today, take next 5 days)
+  // Process 7-day forecast (skip today, take next 7 days)
   const forecast = [];
   const dates = daily.time || [];
   const maxTemps = daily.temperature_2m_max || [];
   const minTemps = daily.temperature_2m_min || [];
   const precipSums = daily.precipitation_sum || [];
   const weatherCodes = daily.weathercode || [];
+  const sunrises = daily.sunrise || [];
+  const sunsets = daily.sunset || [];
 
-  for (let i = 1; i <= 5 && i < dates.length; i++) {
+  for (let i = 1; i <= 7 && i < dates.length; i++) {
     forecast.push({
       date: dates[i],
       temperatureMax: maxTemps[i],
       temperatureMin: minTemps[i],
       rainfall: precipSums[i],
-      condition: codeMap[weatherCodes[i]] || "Unknown"
+      condition: codeMap[weatherCodes[i]] || "Unknown",
+      sunrise: sunrises[i],
+      sunset: sunsets[i]
     });
   }
 
