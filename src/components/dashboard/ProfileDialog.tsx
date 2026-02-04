@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { User as UserIcon, Phone, Edit2, Save, X, Copy } from "lucide-react";
+import { User as UserIcon, Phone, Edit2, Save, X, Copy, Camera, Loader2 } from "lucide-react";
 
 interface ProfileDialogProps {
   user: User | null;
@@ -24,6 +24,8 @@ interface ProfileDialogProps {
 interface ProfileData {
   full_name: string;
   phone: string | null;
+  user_code: string | null;
+  avatar_url: string | null;
 }
 
 const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
@@ -32,13 +34,19 @@ const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useState<ProfileData>({
     full_name: "",
     phone: null,
+    user_code: null,
+    avatar_url: null,
   });
   const [editedProfile, setEditedProfile] = useState<ProfileData>({
     full_name: "",
     phone: null,
+    user_code: null,
+    avatar_url: null,
   });
 
   useEffect(() => {
@@ -53,7 +61,7 @@ const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("full_name, phone")
+        .select("full_name, phone, user_code, avatar_url")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -62,12 +70,86 @@ const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
       const profileData = {
         full_name: data?.full_name || user.user_metadata?.full_name || "",
         phone: data?.phone || user.phone || null,
+        user_code: data?.user_code || null,
+        avatar_url: data?.avatar_url || null,
       };
 
       setProfile(profileData);
       setEditedProfile(profileData);
     } catch (error: any) {
       console.error("Error fetching profile:", error);
+    }
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: t("error"),
+        description: t("invalidImageType") || "Please select a valid image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: t("error"),
+        description: t("imageTooLarge") || "Image must be less than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploadingImage(true);
+
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/avatar.${fileExt}`;
+
+      // Upload to storage
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+
+      // Add cache-busting query param
+      const avatarUrl = `${publicUrl}?t=${Date.now()}`;
+
+      // Update profile with new avatar URL
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ avatar_url: avatarUrl })
+        .eq("id", user.id);
+
+      if (updateError) throw updateError;
+
+      setProfile(prev => ({ ...prev, avatar_url: avatarUrl }));
+      setEditedProfile(prev => ({ ...prev, avatar_url: avatarUrl }));
+
+      toast({
+        title: t("success") || "Success",
+        description: t("avatarUpdated") || "Profile picture updated successfully",
+      });
+    } catch (error: any) {
+      console.error("Error uploading image:", error);
+      toast({
+        title: t("error"),
+        description: error.message || "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -100,7 +182,11 @@ const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
         data: { full_name: editedProfile.full_name },
       });
 
-      setProfile(editedProfile);
+      setProfile(prev => ({
+        ...prev,
+        full_name: editedProfile.full_name,
+        phone: editedProfile.phone,
+      }));
       setIsEditing(false);
       toast({
         title: t("success") || "Success",
@@ -122,18 +208,14 @@ const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
     setIsEditing(false);
   };
 
-  const copyUserId = () => {
-    if (user?.id) {
-      navigator.clipboard.writeText(user.id);
+  const copyUserCode = () => {
+    if (profile.user_code) {
+      navigator.clipboard.writeText(profile.user_code);
       toast({
         title: t("copied") || "Copied",
         description: t("userIdCopied") || "User ID copied to clipboard",
       });
     }
-  };
-
-  const formatUserId = (id: string) => {
-    return `${id.slice(0, 8)}...${id.slice(-4)}`;
   };
 
   return (
@@ -151,27 +233,59 @@ const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Profile Avatar */}
+          {/* Profile Avatar with Upload */}
           <div className="flex justify-center">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground text-3xl font-bold shadow-lg">
-              {(profile.full_name?.[0] || "U").toUpperCase()}
+            <div className="relative group">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground text-3xl font-bold shadow-lg overflow-hidden">
+                {profile.avatar_url ? (
+                  <img 
+                    src={profile.avatar_url} 
+                    alt="Profile" 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  (profile.full_name?.[0] || "U").toUpperCase()
+                )}
+              </div>
+              
+              {/* Upload overlay */}
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingImage}
+                className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              >
+                {uploadingImage ? (
+                  <Loader2 className="w-6 h-6 text-white animate-spin" />
+                ) : (
+                  <Camera className="w-6 h-6 text-white" />
+                )}
+              </button>
+              
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
             </div>
           </div>
 
-          {/* User ID */}
+          {/* User ID (10-digit unique code) */}
           <div className="space-y-2">
             <Label className="text-muted-foreground text-sm">
               {t("userId") || "User ID"}
             </Label>
             <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50">
-              <code className="text-sm flex-1 font-mono">
-                {user?.id ? formatUserId(user.id) : "N/A"}
+              <code className="text-sm flex-1 font-mono tracking-wider">
+                {profile.user_code || "Generating..."}
               </code>
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
-                onClick={copyUserId}
+                onClick={copyUserCode}
+                disabled={!profile.user_code}
               >
                 <Copy className="w-4 h-4" />
               </Button>
