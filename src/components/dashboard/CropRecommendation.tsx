@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { Sprout, TrendingUp, Droplets, DollarSign, Loader2, X, Leaf, Timer, MapPin, Thermometer } from "lucide-react";
+import { Sprout, TrendingUp, Droplets, DollarSign, Loader2, X, Leaf, Timer, MapPin, Thermometer, Cloud, Wind, Navigation, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -37,11 +37,35 @@ interface CropDetails {
   imageUrl: string;
 }
 
-const indianStates = [
-  "Andhra Pradesh", "Bihar", "Gujarat", "Haryana", "Karnataka",
-  "Kerala", "Maharashtra", "Odisha", "Punjab", "Rajasthan",
-  "Tamil Nadu", "Telangana", "Uttar Pradesh", "West Bengal"
-];
+interface LocationWeather {
+  location: string;
+  state: string;
+  temperature: number;
+  humidity: number;
+  rainfall: number;
+  windSpeed: number;
+  description: string;
+}
+
+// State-wise soil types mapping
+const stateSoilTypes: Record<string, string[]> = {
+  "Andhra Pradesh": ["Black", "Red", "Alluvial", "Laterite", "Sandy Loam"],
+  "Bihar": ["Alluvial", "Clay", "Sandy Loam", "Loamy"],
+  "Gujarat": ["Black", "Alluvial", "Sandy", "Saline", "Laterite"],
+  "Haryana": ["Alluvial", "Sandy Loam", "Clay", "Loamy"],
+  "Karnataka": ["Red", "Black", "Laterite", "Alluvial", "Sandy"],
+  "Kerala": ["Laterite", "Alluvial", "Red", "Sandy", "Forest Loam"],
+  "Maharashtra": ["Black", "Laterite", "Red", "Alluvial", "Sandy Loam"],
+  "Odisha": ["Alluvial", "Red", "Laterite", "Black", "Coastal Sandy"],
+  "Punjab": ["Alluvial", "Desert Sandy", "Loamy", "Clay"],
+  "Rajasthan": ["Desert Sandy", "Alluvial", "Saline", "Red", "Black"],
+  "Tamil Nadu": ["Red", "Black", "Alluvial", "Laterite", "Sandy"],
+  "Telangana": ["Black", "Red", "Alluvial", "Laterite", "Sandy Loam"],
+  "Uttar Pradesh": ["Alluvial", "Clay", "Sandy Loam", "Loamy", "Black"],
+  "West Bengal": ["Alluvial", "Red", "Laterite", "Coastal Sandy", "Terai"],
+};
+
+const indianStates = Object.keys(stateSoilTypes);
 
 const seasons = [
   { value: "kharif", label: "Kharif (Jun-Oct)" },
@@ -50,9 +74,14 @@ const seasons = [
   { value: "perennial", label: "Perennial (Year-round)" },
 ];
 
-const soilTypes = [
-  "Alluvial", "Black", "Red", "Clay", "Loamy", "Sandy", "Sandy Loam"
-];
+// Determine season based on current month
+const getCurrentSeason = (): string => {
+  const month = new Date().getMonth() + 1; // 1-12
+  if (month >= 6 && month <= 10) return "kharif";
+  if (month >= 11 || month <= 2) return "rabi";
+  if (month >= 3 && month <= 5) return "zaid";
+  return "kharif";
+};
 
 const CropRecommendation = () => {
   const { t } = useLanguage();
@@ -67,6 +96,114 @@ const CropRecommendation = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [cropImages, setCropImages] = useState<Record<string, string>>({});
   const [generatingImageFor, setGeneratingImageFor] = useState<string | null>(null);
+  
+  // Location & Weather state
+  const [locationWeather, setLocationWeather] = useState<LocationWeather | null>(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [availableSoilTypes, setAvailableSoilTypes] = useState<string[]>([]);
+
+  // Update available soil types when state changes
+  useEffect(() => {
+    if (state && stateSoilTypes[state]) {
+      setAvailableSoilTypes(stateSoilTypes[state]);
+      // Reset soil type if current selection is not available in new state
+      if (soilType && !stateSoilTypes[state].includes(soilType)) {
+        setSoilType("");
+      }
+    } else {
+      setAvailableSoilTypes([]);
+    }
+  }, [state]);
+
+  // Auto-detect location and fetch weather
+  const detectLocation = async () => {
+    setLocationLoading(true);
+    
+    try {
+      // Get user's location
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+        });
+      });
+
+      const { latitude, longitude } = position.coords;
+
+      // Fetch weather data using the existing edge function
+      const { data, error } = await supabase.functions.invoke("get-weather", {
+        body: { lat: latitude, lon: longitude },
+      });
+
+      if (error) throw error;
+
+      if (data) {
+        // Determine state from location name
+        const locationName = data.location || "";
+        const detectedState = detectStateFromLocation(locationName);
+        
+        setLocationWeather({
+          location: locationName,
+          state: detectedState,
+          temperature: data.temperature || 0,
+          humidity: data.humidity || 0,
+          rainfall: data.rainfall || 0,
+          windSpeed: data.windSpeed || 0,
+          description: data.description || "",
+        });
+
+        // Auto-set state and season
+        if (detectedState) {
+          setState(detectedState);
+        }
+        setSeason(getCurrentSeason());
+
+        toast({
+          title: t("locationDetected") || "Location Detected",
+          description: `${locationName} - Weather data loaded`,
+        });
+      }
+    } catch (error: any) {
+      console.error("Location error:", error);
+      toast({
+        title: t("locationError") || "Location Error",
+        description: error.message || "Could not detect your location",
+        variant: "destructive",
+      });
+    } finally {
+      setLocationLoading(false);
+    }
+  };
+
+  // Detect state from location name
+  const detectStateFromLocation = (location: string): string => {
+    const locationLower = location.toLowerCase();
+    
+    const statePatterns: Record<string, string[]> = {
+      "Andhra Pradesh": ["andhra", "visakhapatnam", "vijayawada", "guntur", "tirupati", "kakinada", "nellore"],
+      "Bihar": ["bihar", "patna", "gaya", "muzaffarpur", "bhagalpur"],
+      "Gujarat": ["gujarat", "ahmedabad", "surat", "vadodara", "rajkot", "gandhinagar"],
+      "Haryana": ["haryana", "gurugram", "faridabad", "panipat", "ambala", "karnal"],
+      "Karnataka": ["karnataka", "bangalore", "bengaluru", "mysore", "hubli", "mangalore", "belgaum"],
+      "Kerala": ["kerala", "thiruvananthapuram", "kochi", "kozhikode", "thrissur"],
+      "Maharashtra": ["maharashtra", "mumbai", "pune", "nagpur", "nashik", "aurangabad", "thane"],
+      "Odisha": ["odisha", "bhubaneswar", "cuttack", "rourkela", "puri"],
+      "Punjab": ["punjab", "ludhiana", "amritsar", "jalandhar", "patiala"],
+      "Rajasthan": ["rajasthan", "jaipur", "jodhpur", "udaipur", "kota", "ajmer"],
+      "Tamil Nadu": ["tamil nadu", "chennai", "coimbatore", "madurai", "tiruchirappalli", "salem"],
+      "Telangana": ["telangana", "hyderabad", "warangal", "nizamabad", "karimnagar", "khammam"],
+      "Uttar Pradesh": ["uttar pradesh", "lucknow", "kanpur", "agra", "varanasi", "prayagraj", "noida", "ghaziabad"],
+      "West Bengal": ["west bengal", "kolkata", "howrah", "durgapur", "siliguri", "asansol"],
+    };
+
+    for (const [stateName, patterns] of Object.entries(statePatterns)) {
+      if (patterns.some(pattern => locationLower.includes(pattern))) {
+        return stateName;
+      }
+    }
+
+    return "";
+  };
 
   const getRecommendations = async () => {
     if (!state || !season || !soilType) {
@@ -80,8 +217,18 @@ const CropRecommendation = () => {
 
     setLoading(true);
     try {
+      // Include weather data in request if available
+      const requestBody: any = { state, season, soilType };
+      if (locationWeather) {
+        requestBody.weather = {
+          temperature: locationWeather.temperature,
+          humidity: locationWeather.humidity,
+          rainfall: locationWeather.rainfall,
+        };
+      }
+
       const { data, error } = await supabase.functions.invoke('recommend-crops', {
-        body: { state, season, soilType }
+        body: requestBody
       });
 
       if (error) throw error;
@@ -240,10 +387,87 @@ const CropRecommendation = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/* Location & Weather Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-medium flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-primary" />
+                {t("location") || "Location"} & {t("weatherAdvisory") || "Weather"}
+              </h4>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={detectLocation}
+                disabled={locationLoading}
+              >
+                {locationLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Navigation className="w-4 h-4 mr-2" />
+                )}
+                {t("useMyLocation") || "Use My Location"}
+              </Button>
+            </div>
+
+            {/* Weather Display */}
+            {locationWeather && (
+              <div className="p-4 rounded-lg bg-gradient-to-r from-primary/10 to-secondary/10 border border-primary/20">
+                <div className="flex items-center gap-2 mb-3">
+                  <MapPin className="w-4 h-4 text-primary" />
+                  <span className="font-medium">{locationWeather.location}</span>
+                  {locationWeather.state && (
+                    <Badge variant="secondary" className="ml-2">
+                      {locationWeather.state}
+                    </Badge>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="flex items-center gap-2 p-2 bg-background/50 rounded-md">
+                    <Thermometer className="w-4 h-4 text-orange-500" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("temperature")}</p>
+                      <p className="font-semibold">{locationWeather.temperature}°C</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 p-2 bg-background/50 rounded-md">
+                    <Droplets className="w-4 h-4 text-blue-500" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("humidity")}</p>
+                      <p className="font-semibold">{locationWeather.humidity}%</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 p-2 bg-background/50 rounded-md">
+                    <Cloud className="w-4 h-4 text-cyan-500" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("rainfall")}</p>
+                      <p className="font-semibold">{locationWeather.rainfall} mm</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 p-2 bg-background/50 rounded-md">
+                    <Wind className="w-4 h-4 text-slate-500" />
+                    <div>
+                      <p className="text-xs text-muted-foreground">{t("windSpeed")}</p>
+                      <p className="font-semibold">{locationWeather.windSpeed} km/h</p>
+                    </div>
+                  </div>
+                </div>
+                {locationWeather.description && (
+                  <p className="text-sm text-muted-foreground mt-2 flex items-center gap-1">
+                    <Sun className="w-3 h-3" />
+                    {locationWeather.description}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Input Section */}
           <div className="grid md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">{t("state")}</label>
+              <label className="text-sm font-medium flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                {t("state")}
+              </label>
               <Select value={state} onValueChange={setState}>
                 <SelectTrigger>
                   <SelectValue placeholder={t("selectState")} />
@@ -259,7 +483,10 @@ const CropRecommendation = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">{t("season")}</label>
+              <label className="text-sm font-medium flex items-center gap-1">
+                <Sun className="w-3 h-3" />
+                {t("season")}
+              </label>
               <Select value={season} onValueChange={setSeason}>
                 <SelectTrigger>
                   <SelectValue placeholder={t("selectSeason")} />
@@ -275,13 +502,25 @@ const CropRecommendation = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">{t("soilType")}</label>
-              <Select value={soilType} onValueChange={setSoilType}>
+              <label className="text-sm font-medium flex items-center gap-1">
+                <Leaf className="w-3 h-3" />
+                {t("soilType")}
+                {state && (
+                  <span className="text-xs text-muted-foreground ml-1">
+                    ({availableSoilTypes.length} types in {state})
+                  </span>
+                )}
+              </label>
+              <Select 
+                value={soilType} 
+                onValueChange={setSoilType}
+                disabled={!state}
+              >
                 <SelectTrigger>
-                  <SelectValue placeholder={t("selectSoilType")} />
+                  <SelectValue placeholder={state ? t("selectSoilType") : "Select state first"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {soilTypes.map((soil) => (
+                  {availableSoilTypes.map((soil) => (
                     <SelectItem key={soil} value={soil.toLowerCase()}>
                       {soil}
                     </SelectItem>
@@ -311,6 +550,11 @@ const CropRecommendation = () => {
                       </h3>
                       <p className="text-sm text-muted-foreground">
                         {t("soil")}: {rec.soil_type}
+                        {locationWeather && (
+                          <span className="ml-2">
+                            | {t("temperature")}: {locationWeather.temperature}°C
+                          </span>
+                        )}
                       </p>
                     </div>
                     <Badge className={getDemandColor(rec.market_demand)}>
@@ -442,10 +686,6 @@ const CropRecommendation = () => {
                       </div>
                     </div>
                   </div>
-                  
-                  <p className="text-xs text-muted-foreground text-center">
-                    {t("clickCropForDetails") || "Click on any crop to see detailed information"}
-                  </p>
                 </div>
               ))}
             </div>
@@ -458,115 +698,105 @@ const CropRecommendation = () => {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Leaf className="w-5 h-5 text-primary" />
-              {selectedCrop?.name || t("cropDetails") || "Crop Details"}
+              <Sprout className="w-5 h-5 text-primary" />
+              {selectedCrop?.name || "Crop Details"}
             </DialogTitle>
           </DialogHeader>
           
           {cropLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <span className="ml-2 text-muted-foreground">{t("loading") || "Loading..."}</span>
             </div>
           ) : selectedCrop ? (
             <div className="space-y-6">
               {/* Crop Image */}
               {selectedCrop.imageUrl && (
-                <div className="relative aspect-video rounded-lg overflow-hidden bg-muted">
-                  <img
-                    src={selectedCrop.imageUrl}
+                <div className="aspect-video rounded-lg overflow-hidden bg-muted">
+                  <img 
+                    src={selectedCrop.imageUrl} 
                     alt={selectedCrop.name}
                     className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'none';
-                    }}
                   />
                 </div>
               )}
 
-              {/* Basic Info */}
-              <div className="space-y-2">
-                <h3 className="text-xl font-bold text-foreground">{selectedCrop.name}</h3>
-                <p className="text-sm text-muted-foreground italic">{selectedCrop.scientificName}</p>
+              {/* Scientific Name */}
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground italic">
+                  {selectedCrop.scientificName}
+                </p>
               </div>
 
-              {/* Key Details Grid */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Leaf className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-medium">{t("seedsPerAcre") || "Seeds per Acre"}</span>
-                  </div>
-                  <p className="text-lg font-bold text-primary">{selectedCrop.seedsPerAcre}</p>
+              {/* Details Grid */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-lg bg-muted/30 space-y-1">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Leaf className="w-3 h-3" />
+                    Seeds per Acre
+                  </p>
+                  <p className="font-medium">{selectedCrop.seedsPerAcre}</p>
                 </div>
 
-                <div className="p-4 rounded-lg bg-gradient-to-br from-secondary/10 to-secondary/5 border border-secondary/20">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Timer className="w-4 h-4 text-secondary" />
-                    <span className="text-sm font-medium">{t("growthDuration") || "Growth Duration"}</span>
-                  </div>
-                  <p className="text-lg font-bold text-secondary">{selectedCrop.growthDuration}</p>
+                <div className="p-4 rounded-lg bg-muted/30 space-y-1">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Timer className="w-3 h-3" />
+                    Growth Duration
+                  </p>
+                  <p className="font-medium">{selectedCrop.growthDuration}</p>
                 </div>
 
-                <div className="p-4 rounded-lg bg-gradient-to-br from-blue-500/10 to-blue-500/5 border border-blue-500/20">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Droplets className="w-4 h-4 text-blue-500" />
-                    <span className="text-sm font-medium">{t("waterRequirement") || "Water Requirement"}</span>
-                  </div>
-                  <p className="text-lg font-bold text-blue-600">{selectedCrop.waterRequirement}</p>
+                <div className="p-4 rounded-lg bg-muted/30 space-y-1">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Thermometer className="w-3 h-3" />
+                    Optimal Temperature
+                  </p>
+                  <p className="font-medium">{selectedCrop.optimalTemperature}</p>
                 </div>
 
-                <div className="p-4 rounded-lg bg-gradient-to-br from-orange-500/10 to-orange-500/5 border border-orange-500/20">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Thermometer className="w-4 h-4 text-orange-500" />
-                    <span className="text-sm font-medium">{t("optimalTemperature") || "Optimal Temperature"}</span>
-                  </div>
-                  <p className="text-lg font-bold text-orange-600">{selectedCrop.optimalTemperature}</p>
+                <div className="p-4 rounded-lg bg-muted/30 space-y-1">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Droplets className="w-3 h-3" />
+                    Water Requirement
+                  </p>
+                  <p className="font-medium">{selectedCrop.waterRequirement}</p>
+                </div>
+
+                <div className="p-4 rounded-lg bg-muted/30 space-y-1">
+                  <p className="text-xs text-muted-foreground">Sowing Depth</p>
+                  <p className="font-medium">{selectedCrop.sowingDepth}</p>
+                </div>
+
+                <div className="p-4 rounded-lg bg-muted/30 space-y-1">
+                  <p className="text-xs text-muted-foreground">Spacing</p>
+                  <p className="font-medium">{selectedCrop.spacing}</p>
+                </div>
+
+                <div className="p-4 rounded-lg bg-muted/30 space-y-1 md:col-span-2">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <TrendingUp className="w-3 h-3" />
+                    Expected Yield
+                  </p>
+                  <p className="font-medium">{selectedCrop.expectedYield}</p>
                 </div>
               </div>
 
-              {/* Additional Details */}
-              <div className="space-y-4">
-                <div className="p-4 rounded-lg bg-muted/50">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <MapPin className="w-4 h-4" />
-                    {t("sowingDetails") || "Sowing Details"}
+              {/* Best Practices */}
+              {selectedCrop.bestPractices && selectedCrop.bestPractices.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="font-semibold flex items-center gap-2">
+                    <Sprout className="w-4 h-4 text-primary" />
+                    Best Practices
                   </h4>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>
-                      <span className="text-muted-foreground">{t("sowingDepth") || "Sowing Depth"}:</span>
-                      <span className="ml-2 font-medium">{selectedCrop.sowingDepth}</span>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">{t("spacing") || "Spacing"}:</span>
-                      <span className="ml-2 font-medium">{selectedCrop.spacing}</span>
-                    </div>
-                  </div>
+                  <ul className="space-y-2">
+                    {selectedCrop.bestPractices.map((practice, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-sm">
+                        <span className="text-primary">•</span>
+                        {practice}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-
-                <div className="p-4 rounded-lg bg-muted/50">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4" />
-                    {t("expectedYield") || "Expected Yield"}
-                  </h4>
-                  <p className="text-lg font-bold text-primary">{selectedCrop.expectedYield}</p>
-                </div>
-
-                {/* Best Practices */}
-                {selectedCrop.bestPractices && selectedCrop.bestPractices.length > 0 && (
-                  <div className="p-4 rounded-lg bg-gradient-to-br from-primary/5 to-secondary/5 border">
-                    <h4 className="font-semibold mb-3">{t("bestPractices") || "Best Practices"}</h4>
-                    <ul className="space-y-2">
-                      {selectedCrop.bestPractices.map((practice, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-sm">
-                          <span className="text-primary mt-1">•</span>
-                          <span>{practice}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+              )}
             </div>
           ) : null}
         </DialogContent>
