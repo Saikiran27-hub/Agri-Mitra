@@ -137,32 +137,78 @@ const WeatherDayDialog = ({ day, open, onOpenChange }: WeatherDayDialogProps) =>
 
           {/* Sun Arc Visualization */}
           <div className="relative pt-4">
-            <div className="relative h-20 w-full">
+            <div className="relative h-24 w-full">
               {/* Arc path */}
-              <svg className="absolute inset-0 w-full h-full" viewBox="0 0 200 80">
+              <svg className="absolute inset-0 w-full h-full" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet">
+                {/* Horizon line */}
+                <line x1="10" y1="80" x2="190" y2="80" stroke="hsl(var(--muted))" strokeWidth="1" />
+                
+                {/* Background arc (dashed) */}
                 <path
-                  d="M 10 70 Q 100 -10 190 70"
+                  d="M 10 80 Q 100 0 190 80"
                   fill="none"
                   stroke="hsl(var(--muted))"
                   strokeWidth="2"
                   strokeDasharray="4 4"
                 />
-                {/* Filled arc based on sun position */}
+                
+                {/* Filled arc based on sun position - using gradient */}
+                <defs>
+                  <linearGradient id="sunGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#FFA500" />
+                    <stop offset="50%" stopColor="#FFD700" />
+                    <stop offset="100%" stopColor="#FFA500" />
+                  </linearGradient>
+                </defs>
                 <path
-                  d="M 10 70 Q 100 -10 190 70"
+                  d="M 10 80 Q 100 0 190 80"
                   fill="none"
-                  stroke="hsl(var(--primary))"
+                  stroke="url(#sunGradient)"
                   strokeWidth="3"
-                  strokeDasharray={`${sunPosition * 1.8} 180`}
+                  strokeDasharray={`${sunPosition * 2.2} 220`}
+                  strokeLinecap="round"
                 />
-                {/* Sun position indicator */}
-                <circle
-                  cx={10 + (sunPosition * 1.8)}
-                  cy={70 - Math.sin((sunPosition / 100) * Math.PI) * 60}
-                  r="8"
-                  fill="hsl(var(--primary))"
-                  className="drop-shadow-lg"
-                />
+                
+                {/* Sun position indicator - follows the quadratic bezier curve */}
+                {(() => {
+                  // Quadratic bezier: B(t) = (1-t)²P0 + 2(1-t)tP1 + t²P2
+                  const t = sunPosition / 100;
+                  const p0 = { x: 10, y: 80 };   // Start point
+                  const p1 = { x: 100, y: 0 };   // Control point
+                  const p2 = { x: 190, y: 80 };  // End point
+                  
+                  const cx = Math.pow(1-t, 2) * p0.x + 2 * (1-t) * t * p1.x + Math.pow(t, 2) * p2.x;
+                  const cy = Math.pow(1-t, 2) * p0.y + 2 * (1-t) * t * p1.y + Math.pow(t, 2) * p2.y;
+                  
+                  return (
+                    <g>
+                      {/* Sun glow */}
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r="14"
+                        fill="rgba(255, 215, 0, 0.3)"
+                      />
+                      {/* Sun circle */}
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r="8"
+                        fill="#FFD700"
+                        stroke="#FFA500"
+                        strokeWidth="2"
+                      />
+                    </g>
+                  );
+                })()}
+                
+                {/* Time markers */}
+                <text x="10" y="95" fontSize="8" fill="hsl(var(--muted-foreground))" textAnchor="start">
+                  {formatTime(day.sunrise).replace(' ', '')}
+                </text>
+                <text x="190" y="95" fontSize="8" fill="hsl(var(--muted-foreground))" textAnchor="end">
+                  {formatTime(day.sunset).replace(' ', '')}
+                </text>
               </svg>
             </div>
             
