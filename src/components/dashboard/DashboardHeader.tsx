@@ -1,6 +1,8 @@
 import { User } from "@supabase/supabase-js";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LogOut, UserCircle } from "lucide-react";
+import { LogOut } from "lucide-react";
 import LanguageSelector from "./LanguageSelector";
 import NotificationDropdown from "./NotificationDropdown";
 import ProfileDialog from "./ProfileDialog";
@@ -13,6 +15,37 @@ interface DashboardHeaderProps {
 
 const DashboardHeader = ({ user, onLogout }: DashboardHeaderProps) => {
   const { t } = useLanguage();
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string>("");
+
+  useEffect(() => {
+    if (user) {
+      fetchProfile();
+    }
+  }, [user]);
+
+  const fetchProfile = async () => {
+    if (!user) return;
+    
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name, avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (data) {
+        setUserName(data.full_name || user.user_metadata?.full_name || "User");
+        setAvatarUrl(data.avatar_url);
+      }
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+    }
+  };
+
+  const getInitial = () => {
+    return (userName?.[0] || user?.user_metadata?.full_name?.[0] || user?.phone?.[3] || "U").toUpperCase();
+  };
 
   return (
     <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50 shadow-sm">
@@ -32,26 +65,35 @@ const DashboardHeader = ({ user, onLogout }: DashboardHeaderProps) => {
             <NotificationDropdown />
             
             {/* Profile Button */}
-            <ProfileDialog user={user}>
+            <ProfileDialog user={user} onAvatarUpdate={fetchProfile}>
               <button className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground font-semibold text-sm">
-                  {(user?.user_metadata?.full_name?.[0] || user?.phone?.[3] || "U").toUpperCase()}
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground font-semibold text-sm overflow-hidden">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    getInitial()
+                  )}
                 </div>
                 <span className="text-sm font-medium max-w-[120px] truncate">
-                  {user?.user_metadata?.full_name || user?.phone || t("user") || "User"}
+                  {userName || user?.user_metadata?.full_name || user?.phone || t("user") || "User"}
                 </span>
-                <UserCircle className="w-4 h-4 text-muted-foreground" />
               </button>
             </ProfileDialog>
 
             {/* Mobile Profile Button */}
-            <ProfileDialog user={user}>
+            <ProfileDialog user={user} onAvatarUpdate={fetchProfile}>
               <Button 
                 variant="ghost" 
                 size="icon"
                 className="sm:hidden"
               >
-                <UserCircle className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-primary-foreground font-semibold text-sm overflow-hidden">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    getInitial()
+                  )}
+                </div>
               </Button>
             </ProfileDialog>
 

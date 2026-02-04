@@ -19,6 +19,7 @@ import { User as UserIcon, Phone, Edit2, Save, X, Copy, Camera, Loader2 } from "
 interface ProfileDialogProps {
   user: User | null;
   children: React.ReactNode;
+  onAvatarUpdate?: () => void;
 }
 
 interface ProfileData {
@@ -28,7 +29,7 @@ interface ProfileData {
   avatar_url: string | null;
 }
 
-const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
+const ProfileDialog = ({ user, children, onAvatarUpdate }: ProfileDialogProps) => {
   const { t } = useLanguage();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -136,6 +137,9 @@ const ProfileDialog = ({ user, children }: ProfileDialogProps) => {
 
       setProfile(prev => ({ ...prev, avatar_url: avatarUrl }));
       setEditedProfile(prev => ({ ...prev, avatar_url: avatarUrl }));
+      
+      // Notify parent to refresh avatar
+      onAvatarUpdate?.();
 
       toast({
         title: t("success") || "Success",
