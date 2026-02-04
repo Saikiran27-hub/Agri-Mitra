@@ -39,17 +39,28 @@ serve(async (req) => {
       const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
       const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-      const { data: profile, error: profileError } = await supabase
+      // Extract digits from phone for flexible matching
+      const phoneDigits = phone.replace(/\D/g, "");
+      const last10Digits = phoneDigits.slice(-10);
+      
+      // Try multiple phone formats
+      const phoneFormats = [
+        phone,                          // +917671948462
+        `0${last10Digits}`,             // 07671948462
+        last10Digits,                   // 7671948462
+        `+91${last10Digits}`,           // +917671948462
+      ];
+
+      const { data: profiles, error: profileError } = await supabase
         .from("profiles")
         .select("id, phone")
-        .eq("phone", phone)
-        .maybeSingle();
+        .or(phoneFormats.map(p => `phone.eq.${p}`).join(","));
 
       if (profileError) {
         console.error("Error checking profile:", profileError);
       }
 
-      if (!profile) {
+      if (!profiles || profiles.length === 0) {
         return new Response(
           JSON.stringify({ error: "No account found with this phone number" }),
           { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }

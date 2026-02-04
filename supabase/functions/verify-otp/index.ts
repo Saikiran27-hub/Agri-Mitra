@@ -87,12 +87,26 @@ serve(async (req) => {
       const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
       const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-      // Find user by phone
-      const { data: profile, error: profileError } = await supabase
+      // Extract digits from phone for flexible matching
+      const phoneDigits = phone.replace(/\D/g, "");
+      const last10Digits = phoneDigits.slice(-10);
+      
+      // Try multiple phone formats
+      const phoneFormats = [
+        phone,                          // +917671948462
+        `0${last10Digits}`,             // 07671948462
+        last10Digits,                   // 7671948462
+        `+91${last10Digits}`,           // +917671948462
+      ];
+
+      // Find user by phone (try multiple formats)
+      const { data: profiles, error: profileError } = await supabase
         .from("profiles")
         .select("id")
-        .eq("phone", phone)
-        .maybeSingle();
+        .or(phoneFormats.map(p => `phone.eq.${p}`).join(","))
+        .limit(1);
+
+      const profile = profiles?.[0];
 
       if (profileError || !profile) {
         return new Response(
