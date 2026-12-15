@@ -20,18 +20,19 @@ export type Database = {
           expected_yield_per_acre: string | null
           id: string
           market_demand: string | null
-          recommended_crops: Json
+          recommended_crops: NonNullable<Json>
           season: string
           soil_type: string
           state: string
           water_requirement: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           expected_yield_per_acre?: string | null
           id?: string
           market_demand?: string | null
-          recommended_crops: Json
+          recommended_crops: NonNullable<Json>
           season: string
           soil_type: string
           state: string
@@ -42,7 +43,7 @@ export type Database = {
           expected_yield_per_acre?: string | null
           id?: string
           market_demand?: string | null
-          recommended_crops?: Json
+          recommended_crops?: NonNullable<Json>
           season?: string
           soil_type?: string
           state?: string
@@ -66,6 +67,7 @@ export type Database = {
           status: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           actual_yield?: number | null
           area_acres?: number | null
@@ -117,6 +119,7 @@ export type Database = {
           id: string
           notes: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_date: string
           activity_type: string
@@ -158,6 +161,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area_acres?: number | null
           created_at?: string | null
@@ -199,6 +203,7 @@ export type Database = {
           link: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -231,6 +236,7 @@ export type Database = {
           price_per_quintal: number
           trend: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           crop_name: string
@@ -262,6 +268,7 @@ export type Database = {
           name: string
           price_range: string | null
         }
+        ComputedFields: never
         Insert: {
           benefits?: string[] | null
           category?: string
@@ -294,9 +301,10 @@ export type Database = {
           pest_name: string
           pest_type: string
           prevention_tips: string | null
-          recommended_pesticides: Json
+          recommended_pesticides: NonNullable<Json>
           symptoms: string
         }
+        ComputedFields: never
         Insert: {
           affected_crops: string[]
           created_at?: string | null
@@ -306,7 +314,7 @@ export type Database = {
           pest_name: string
           pest_type: string
           prevention_tips?: string | null
-          recommended_pesticides: Json
+          recommended_pesticides: NonNullable<Json>
           symptoms: string
         }
         Update: {
@@ -318,7 +326,7 @@ export type Database = {
           pest_name?: string
           pest_type?: string
           prevention_tips?: string | null
-          recommended_pesticides?: Json
+          recommended_pesticides?: NonNullable<Json>
           symptoms?: string
         }
         Relationships: []
@@ -334,6 +342,7 @@ export type Database = {
           updated_at: string | null
           user_code: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -369,6 +378,7 @@ export type Database = {
           temperature_min: number | null
           wind_speed_kmh: number | null
         }
+        ComputedFields: never
         Insert: {
           advisory_text?: string | null
           created_at?: string | null
@@ -419,12 +429,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -448,11 +458,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -473,11 +483,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -498,11 +508,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -515,11 +525,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
